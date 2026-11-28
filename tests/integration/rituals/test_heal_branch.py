@@ -17,7 +17,7 @@ from cabinet.pacts.heal import (
 )
 from cabinet.pacts.healing import Work
 from cabinet.specs import MANY_CONFLICTS
-from tests.conftest import FETCH, STATUS, fetches
+from tests.conftest import CHECKOUT, FETCH, STATUS, fetches
 from tests.integration.rituals.falling import falling
 
 _UNMERGED = "git diff --name-only --diff-filter=U"
@@ -59,13 +59,13 @@ class TestSyncBranch:
         trial: Trial, work: Work
     ) -> None:
         fetches(trial)
-        trial.shell.replies(when="git checkout feature")
+        trial.shell.replies(when=CHECKOUT)
         trial.shell.replies(when="git merge --ff-only*")
 
         assert trial.walk(sync_branch, work.to(SyncBranch)) == work.to(Tend)
         assert trial.shell.commands == [
             *FETCH,
-            "git checkout feature",
+            CHECKOUT,
             "git merge --ff-only origin/feature",
         ]
 
@@ -84,7 +84,7 @@ class TestSyncBranch:
         trial: Trial, work: Work
     ) -> None:
         fetches(trial)
-        trial.shell.replies(when="git checkout feature", exit_code=1, stderr="busy")
+        trial.shell.replies(when=CHECKOUT, exit_code=1, stderr="busy")
 
         assert trial.walk(sync_branch, work.to(SyncBranch)) == work.but(
             note="could not take feature: busy"
@@ -93,7 +93,7 @@ class TestSyncBranch:
     @staticmethod
     def test_a_diverged_branch_is_set_aside(trial: Trial, work: Work) -> None:
         fetches(trial)
-        trial.shell.replies(when="git checkout feature")
+        trial.shell.replies(when=CHECKOUT)
         trial.shell.replies(when="git merge --ff-only*", exit_code=1, stderr="diverged")
 
         assert trial.walk(sync_branch, work.to(SyncBranch)) == work.but(

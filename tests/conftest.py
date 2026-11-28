@@ -25,6 +25,7 @@ LIST = (
 )
 STATUS = "git status --porcelain"
 HERE = "git rev-parse --abbrev-ref HEAD"
+CHECKOUT = "git -c checkout.defaultRemote=origin checkout feature"
 # The remote fetch, the look for a local base, and its fast-forward.
 FETCH = (
     "git fetch --prune origin",
