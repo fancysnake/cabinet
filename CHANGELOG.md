@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+### Changed
+
+- The `smoke-test` skill tests where the project says: a `Smoke test` section
+  in the project's `CLAUDE.md` or `AGENTS.md` names the target as `staging`,
+  `dev server` or `branch install`. With no section, a web change takes
+  `dev server` and a CLI or package change takes `branch install`. The skill
+  no longer builds a wheel into a throwaway environment.
+
+- The `smoke-test` guide is short. `Start` is one line of at most three
+  commands, each step is one line, and the most important check comes first.
+  The guide assumes the data exists, holds no setup script, and adds at most
+  two `Also check` lines.
+
 ## [8.1.0] - 2026-11-28
 
 ### Changed
