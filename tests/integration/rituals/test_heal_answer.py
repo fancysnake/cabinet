@@ -50,6 +50,7 @@ from cabinet.rituals.answer import answer
 from cabinet.rituals.heal_mine import heal_mine
 from cabinet.specs import MANY_THREADS
 from tests.conftest import (
+    CHECKOUT,
     HERE,
     LIST,
     STATUS,
@@ -1036,9 +1037,7 @@ class TestWholeCast:
         trial.shell.replies(when=STATUS)
         trial.shell.replies(when=STATUS, stdout=" M a.py\n")
         fetches(trial)
-        trial.shell.replies(
-            when="git -c checkout.defaultRemote=origin checkout feature"
-        )
+        trial.shell.replies(when=CHECKOUT)
         trial.shell.replies(when="git merge --ff-only*")
         trial.coding.replies(TriageNotes(items=[_ITEM]), when=_READER)
         trial.decide.answers(answer="", when="#7 *")

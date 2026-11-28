@@ -115,9 +115,10 @@ class GitScm(ScmProtocol):
     # choose when two remotes hold the name, so the project's remote is named.
     @override
     async def checkout(self, branch: str) -> None:
-        ours = _quoted(f"checkout.defaultRemote={self._remote}")
+        default_remote = _quoted(f"checkout.defaultRemote={self._remote}")
         await _asked(
-            f"git -c {ours} checkout {_quoted(branch)}", f"could not take {branch}"
+            f"git -c {default_remote} checkout {_quoted(branch)}",
+            f"could not take {branch}",
         )
 
     @override

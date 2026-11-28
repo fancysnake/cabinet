@@ -52,6 +52,7 @@ from cabinet.rituals.heal_pr import heal_pr
 from cabinet.rituals.merge import merge
 from cabinet.rituals.review import review
 from tests.conftest import (
+    CHECKOUT,
     HERE,
     LIST,
     STATUS,
@@ -448,7 +449,7 @@ def _taken(
     trial.shell.replies(when=THREADS, stdout=_NO_THREADS, always=True)
     trial.shell.replies(when=STATUS, always=True)
     fetches(trial)
-    trial.shell.replies(when="git -c checkout.defaultRemote=origin checkout feature")
+    trial.shell.replies(when=CHECKOUT)
     trial.shell.replies(when="git merge --ff-only*")
     trial.shell.replies(when=_AHEAD, stdout="0\n")
 
