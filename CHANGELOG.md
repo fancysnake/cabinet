@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+### Added
+
+- cabinet accepts vekna 4.x as well as 3.0.0 and later.
+
 ## [8.1.0] - 2026-11-28
 
 ### Changed
