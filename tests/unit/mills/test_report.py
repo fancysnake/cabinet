@@ -320,7 +320,7 @@ class TestTriage:
 
         assert asked.startswith("the card\n\nPress return")
         assert "answer fix, reject\nor file" in asked
-        assert asked.endswith("\n->")
+        assert asked.endswith("what should happen.")
 
 
 class TestAgreed:
@@ -344,7 +344,7 @@ class TestDrafted:
         assert _REPORT.drafted(_PULL, thread, answer, last=False) == (
             f"#{_PULL.number} {_PULL.title} — reply to reviewer — src/thing.py:12\n\n"
             "Guarded.\n\nThe loop stops first.\n\n"
-            "Press return or answer ok to post it, or say what to change.\n->"
+            "Press return or answer ok to post it, or say what to change."
         )
 
     @staticmethod
@@ -365,7 +365,7 @@ class TestDrafted:
 
         assert "No redrafts are left at this --bound" in drafted
         assert "say what to change" not in drafted
-        assert drafted.endswith("\n->")
+        assert drafted.endswith("without a reply.")
 
     @staticmethod
     def test_a_thread_nobody_wrote_on_is_the_reviews() -> None:

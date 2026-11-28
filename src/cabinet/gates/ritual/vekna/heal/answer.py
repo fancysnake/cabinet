@@ -55,6 +55,12 @@ from cabinet.pacts.threads import (
     signed,
 )
 
+# The answers the questions name, each with the emoji that gives it by a tap
+# where the question is asked on Discord. Suggestions: any other text is an
+# answer too.
+_TAKES = {"ok": "👍", "fix": "🔧", "reject": "❌", "file": "📝"}
+_POSTS = {"ok": "👍"}
+
 
 async def _unsettled(project: Project, number: int) -> list[Thread]:
     threads = await services().forge(project).threads(number)
@@ -235,9 +241,11 @@ async def ask_triage(triage: AskTriage) -> AnswerThreads:
     told: list[Told] = []
     for item, card in report.cards(work.pr, triage.items, triage.threads):
         # Free text and not a choice: an item is answered by saying how the
-        # thing is supposed to work, which no four options carry. A return or
-        # `ok` agrees with the reading's own proposal.
-        said = await decide(report.asked(card), free=True)
+        # thing is supposed to work, which the options offered do not carry. A
+        # return or `ok` agrees with the reading's own proposal.
+        said = await decide(
+            report.asked(card), options=list(_TAKES), free=True, reactions=_TAKES
+        )
         told.append(
             Told(
                 thread=item.thread,
@@ -322,7 +330,8 @@ async def approve_replies(
     again: list[Answer] = []
     for draft in (draft for draft in drafted.drafts if draft.thread in threads):
         card = report.drafted(work.pr, threads[draft.thread], draft, last=last)
-        if report.agreed(said := await decide(card, free=True)):
+        said = await decide(card, options=list(_POSTS), free=True, reactions=_POSTS)
+        if report.agreed(said):
             taken.append(draft)
         elif last:
             emit_delta(
