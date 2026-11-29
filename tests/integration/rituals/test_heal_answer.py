@@ -595,6 +595,25 @@ class TestAskTriage:
             in transition.prompt.text
         )
 
+    @staticmethod
+    def test_each_named_answer_is_offered_with_its_emoji(
+        trial: Trial, work: Work
+    ) -> None:
+        trial.decide.answers(answer="fix")
+        triage = AskTriage(work=work, items=[_ITEM], threads=[_THREAD], unsettled=1)
+
+        trial.walk(ask_triage, triage)
+
+        [asked] = trial.decide.asked
+        assert asked.free
+        assert asked.options == ("ok", "fix", "reject", "file")
+        assert asked.reactions == {
+            "ok": "👍",
+            "fix": "🔧",
+            "reject": "❌",
+            "file": "📝",
+        }
+
 
 class TestAnswerThreads:
     @staticmethod
@@ -712,6 +731,10 @@ class TestApproveReplies:
             work, draft
         )
         assert not trial.coding.prompts
+        [asked] = trial.decide.asked
+        assert asked.free
+        assert asked.options == ("ok",)
+        assert asked.reactions == {"ok": "👍"}
 
     # The redraft names another thread, and the reply stays under its own. The
     # reply taken beside it is not asked about again.
