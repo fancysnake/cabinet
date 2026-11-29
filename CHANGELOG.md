@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+## [8.2.0] - 2026-11-29
+
 ### Added
 
 - The questions of `answer` take a tap on Discord: 👍 takes the reading's
@@ -530,7 +532,8 @@ and this project adheres to [Semantic Versioning].
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
 
 <!-- Versions -->
-[unreleased]: https://github.com/fancysnake/cabinet/compare/v8.1.0...HEAD
+[unreleased]: https://github.com/fancysnake/cabinet/compare/v8.2.0...HEAD
+[8.2.0]: https://github.com/fancysnake/cabinet/compare/v8.1.0...v8.2.0
 [8.1.0]: https://github.com/fancysnake/cabinet/compare/v8.0.0...v8.1.0
 [8.0.0]: https://github.com/fancysnake/cabinet/compare/v7.3.0...v8.0.0
 [7.3.0]: https://github.com/fancysnake/cabinet/compare/v7.2.0...v7.3.0
