@@ -11,7 +11,7 @@ from vekna.lexicon import Done, step
 from vekna.trial import Trial
 
 from cabinet.inits.services import Services
-from cabinet.pacts.healing import Pulled, Run, Work
+from cabinet.pacts.healing import Pulled, Run
 from cabinet.pacts.project import Agent, Models, Project
 from cabinet.pacts.pulls import PULL_LIMIT, Board, Check, PullRequest, Watched
 from cabinet.pacts.services import bind
@@ -175,7 +175,7 @@ def pull() -> PullRequest:
 
 
 @pytest.fixture
-def work() -> Work:
+def work() -> Pulled:
     return Pulled(run=Run(project=Project(agent=AGENT), attended=False), pr=_pull())
 
 

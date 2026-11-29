@@ -16,14 +16,18 @@ Bound = Annotated[int, Field(ge=1, le=5)]
 PULL_LIMIT = 1000
 
 
-# One pull request as the forge lists it, in the rituals' own words: which
-# forge spelled the fields is the adapter's business.
-class PullRequest(BaseModel):
+# A pull request the forge has, listed or only just opened.
+class Opened(BaseModel):
     number: int
     title: str
     url: str
     branch: str
     base: str
+
+
+# One pull request as the forge lists it, in the rituals' own words: which
+# forge spelled the fields is the adapter's business.
+class PullRequest(Opened):
     updated_at: str
     # As they stood at the listing. Read by the survey, once: a label a cast
     # puts on later is that cast's own business.
@@ -39,6 +43,12 @@ class Unopened(BaseModel):
     title: str
     branch: str
     base: str
+
+    # The forge opened it, as this number at this URL.
+    def opened(self, number: int, url: str) -> Opened:
+        return Opened(
+            number=number, title=self.title, url=url, branch=self.branch, base=self.base
+        )
 
 
 # Your open pull requests, and whether the forge listed them all: a listing

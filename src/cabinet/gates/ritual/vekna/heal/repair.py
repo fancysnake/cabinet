@@ -16,13 +16,13 @@ from typing import TypeVar
 
 from cabinet.gates.ritual.vekna.heal.agents import asked
 from cabinet.pacts.heal import Chart, StandDown
-from cabinet.pacts.healing import Work
+from cabinet.pacts.healing import AnyBranch, Work
 from cabinet.pacts.project import CiJob
 from cabinet.pacts.repairs import Attempt, Fixed, Stalled
 from cabinet.pacts.services import services
 
 _WorkT = TypeVar("_WorkT", bound=Work)
-_NextT = TypeVar("_NextT", bound=Work)
+_NextT = TypeVar("_NextT", bound=AnyBranch)
 
 
 # A branch this cast has stopped paying for, carrying whatever the round

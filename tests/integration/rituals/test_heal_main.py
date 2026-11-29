@@ -18,7 +18,7 @@ from cabinet.pacts.heal import (
     Survey,
     Tend,
 )
-from cabinet.pacts.healing import Checked, Heal, Run, Surveyed, Work
+from cabinet.pacts.healing import Checked, Heal, Run, Surveyed, Task, Work
 from cabinet.pacts.project import Project
 from cabinet.pacts.pulls import Check, Unopened
 from cabinet.rituals.heal_main import heal_main
@@ -177,6 +177,17 @@ class TestTend:
 
         assert trial.walk(tend, stood_down.to(Tend)) == stood_down.to(OpenPull)
 
+    @staticmethod
+    @pytest.mark.parametrize("task", ["answer", "review", "guide"])
+    def test_a_task_needing_a_pull_request_is_noted_and_passed_over(
+        trial: Trial, fixing: Work, task: Task
+    ) -> None:
+        asked = fixing.but(todos=[task])
+
+        assert trial.walk(tend, asked.to(Tend)) == fixing.noting(
+            f"{task} needs a pull request, so it was not worked"
+        ).to(Tend)
+
 
 class TestPushWork:
     @staticmethod
@@ -222,9 +233,14 @@ class TestOpenPull:
         trial.shell.replies(when=_PUSH)
         trial.shell.replies(when=_OPEN, stdout=_OPENED)
 
-        assert trial.walk(open_pull, fixing.to(OpenPull)) == fixing.opened(
-            9, _URL
-        ).noting(_URL).to(FinishPr)
+        transition = trial.walk(open_pull, fixing.to(OpenPull))
+
+        opened = fixing.opened(_FIX.opened(9, _URL))
+        assert transition == opened.noting(_URL).to(FinishPr)
+        assert isinstance(transition, FinishPr)
+        assert transition.checked("worked", unpushed=0, note="") == Checked(
+            number=9, branch=_BRANCH, url=_URL, outcome="worked", unpushed=0
+        )
         assert trial.shell.commands[-1] == (
             "gh api repos/{owner}/{repo}/pulls -X POST"
             f" -f head={_BRANCH} -f base=main"
@@ -246,6 +262,15 @@ class TestOpenPull:
         assert isinstance(transition, FinishPr)
         assert transition.pr.url == _URL
         assert "the gate is still red" in trial.shell.commands[-1]
+
+    @staticmethod
+    def test_a_branch_already_opened_is_not_opened_again(
+        trial: Trial, fixing: Work
+    ) -> None:
+        opened = fixing.opened(_FIX.opened(9, _URL))
+
+        assert trial.walk(open_pull, opened.to(OpenPull)) == opened.to(FinishPr)
+        assert trial.shell.commands == []
 
     @staticmethod
     def test_nothing_committed_is_nothing_opened(trial: Trial, fixing: Work) -> None:

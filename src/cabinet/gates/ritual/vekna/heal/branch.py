@@ -38,9 +38,9 @@ from cabinet.pacts.heal import (
     SyncBranch,
     Tend,
 )
-from cabinet.pacts.healing import Task, Work
+from cabinet.pacts.healing import Pulled, Task, Work
 from cabinet.pacts.project import Project
-from cabinet.pacts.pulls import PullRequest
+from cabinet.pacts.pulls import Opened, PullRequest
 from cabinet.pacts.scm import ScmError
 from cabinet.pacts.services import services
 
@@ -101,18 +101,24 @@ _FIRST: dict[Task, type[_First]] = {
 # works on code the forge has, and a branch is not left with commits only this
 # worktree holds.
 @step
-def tend(work: Tend) -> PushWork | OpenPull | Resurvey | _First:
-    opened = isinstance(work.pr, PullRequest)
+def tend(work: Tend) -> PushWork | OpenPull | Resurvey | Tend | _First:
+    pr = work.pr
+    pulled = Pulled.holding(work, pr) if isinstance(pr, PullRequest) else None
     # `heal.main`'s branch has no pull request until `open_pull` makes one, and
     # pushes it then: a branch that stood down must not land on the remote as a
     # copy of the base.
-    if work.changed and opened:
+    if work.changed and pulled:
         return work.to(PushWork)
     if not work.todos:
-        return work.to(Resurvey) if opened else work.to(OpenPull)
+        return pulled.to(Resurvey) if pulled else work.to(OpenPull)
     task, *rest = work.todos
-    taken = work.but(todos=rest)
-    return taken.to(_FIRST[task])
+    first = _FIRST[task]
+    if not issubclass(first, Pulled):
+        return work.but(todos=rest).to(first)
+    if pulled:
+        return pulled.but(todos=rest).to(first)
+    left = f"{task} needs a pull request, so it was not worked"
+    return work.but(todos=rest).noting(left).to(Tend)
 
 
 # Not fatal, and not `set_aside`: a push that will not go through costs the
@@ -155,6 +161,8 @@ async def stand_down(work: StandDown) -> Tend:
 async def open_pull(work: OpenPull) -> FinishPr:
     project = work.run.project
     pull = work.pr
+    if isinstance(pull, Opened):
+        return work.to(FinishPr)
     found = f"`heal.main` found `{pull.base}` red and worked on it on this branch."
     body = "\n\n".join(part for part in (found, work.telling()) if part)
     try:
@@ -170,7 +178,8 @@ async def open_pull(work: OpenPull) -> FinishPr:
         )
     except (ScmError, ForgeError) as error:
         return work.noting(str(error)).to(FinishPr)
-    return work.opened(opened.number, opened.url).noting(opened.url).to(FinishPr)
+    now_open = work.opened(pull.opened(opened.number, opened.url))
+    return now_open.noting(opened.url).to(FinishPr)
 
 
 # Write the branch's row into the cast, and go on to the next one.

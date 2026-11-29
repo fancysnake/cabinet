@@ -1,16 +1,16 @@
 """One class per heal step, named for it.
 
 A step is reached by returning its class. The carriers these rebuild are in
-`pacts/healing.py`: the cast's steps take a `Run`, a branch's take a `Work`,
-or a `Pulled` where they need its pull request. The three in the middle of an
-`answer` round carry what the round has read beside the `Work`, and hand the
-`Work` back on when the round is done.
+`pacts/healing.py`: the cast's steps take a `Run`. A branch's take an
+`AnyBranch`, or a `Pulled` where they need its pull request. The three in the
+middle of an `answer` round carry what the round has read beside the `Pulled`,
+and hand it back on when the round is done.
 """
 
 from pydantic import BaseModel
 
 from cabinet.pacts.agent import Prompt
-from cabinet.pacts.healing import Pulled, Run, Work
+from cabinet.pacts.healing import AnyBranch, Pulled, Run
 from cabinet.pacts.threads import Answer, Thread, TriageItem
 
 
@@ -48,15 +48,15 @@ class Chart(Run):
     pass
 
 
-class CheckClean(Work):
+class CheckClean(AnyBranch):
     pass
 
 
-class SyncBranch(Work):
+class SyncBranch(AnyBranch):
     pass
 
 
-class Tend(Work):
+class Tend(AnyBranch):
     pass
 
 
@@ -64,47 +64,47 @@ class Resurvey(Pulled):
     pass
 
 
-class MergeBase(Work):
+class MergeBase(AnyBranch):
     pass
 
 
-class ResolveConflicts(Work):
+class ResolveConflicts(AnyBranch):
     pass
 
 
-class GateCheck(Work):
+class GateCheck(AnyBranch):
     pass
 
 
-class FinishMerge(Work):
+class FinishMerge(AnyBranch):
     pass
 
 
-class PushWork(Work):
+class PushWork(AnyBranch):
     pass
 
 
-class RerunJobs(Work):
+class RerunJobs(AnyBranch):
     pass
 
 
-class PickJob(Work):
+class PickJob(AnyBranch):
     pass
 
 
-class MendJob(Work):
+class MendJob(AnyBranch):
     pass
 
 
-class JobGate(Work):
+class JobGate(AnyBranch):
     pass
 
 
-class CloseGap(Work):
+class CloseGap(AnyBranch):
     pass
 
 
-class LandJob(Work):
+class LandJob(AnyBranch):
     pass
 
 
@@ -155,11 +155,11 @@ class ApproveReplies(BaseModel):
     threads: list[Thread]
 
 
-class AnswerGate(Pulled):
+class AnswerGate(AnyBranch):
     pass
 
 
-class LandAnswers(Pulled):
+class LandAnswers(AnyBranch):
     pass
 
 
@@ -171,17 +171,17 @@ class PostGuide(Pulled):
     pass
 
 
-class StandDown(Work):
+class StandDown(AnyBranch):
     pass
 
 
-class OpenPull(Work):
+class OpenPull(AnyBranch):
     pass
 
 
-class FinishPr(Work):
+class FinishPr(AnyBranch):
     pass
 
 
-class SetAside(Work):
+class SetAside(AnyBranch):
     pass
