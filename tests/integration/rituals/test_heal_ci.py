@@ -187,7 +187,7 @@ class TestMendJob:
         trial.walk(mend_job, _on(work, _SUITE).to(MendJob))
         trial.walk(mend_job, _on(work, _LINT).to(MendJob))
 
-        assert keys == ["job_gate-suite-7", "job_gate-lint-7"]
+        assert keys == ["job_gate-suite-feature", "job_gate-lint-feature"]
 
     # The gate's rounds continue the session that read the log.
     @staticmethod

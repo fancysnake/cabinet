@@ -160,8 +160,8 @@ def _threads(count: int) -> str:
 
 # A branch `heal.main` works has no pull request, so no number, until it opens
 # one.
-def _head(number: int, branch: str) -> str:
-    return f"#{number} {branch}" if number else branch
+def _head(number: int | None, branch: str) -> str:
+    return branch if number is None else f"#{number} {branch}"
 
 
 def _line(row: Checked) -> str:
@@ -193,7 +193,8 @@ def _ending(run: Run, lines: list[str]) -> str:
     if waiting := run.waiting():
         lines += ["", _WAITING]
         lines += [
-            f"  #{row.number} {row.branch}: {_threads(row.threads)}" for row in waiting
+            f"  {_head(row.number, row.branch)}: {_threads(row.threads)}"
+            for row in waiting
         ]
     if run.truncated:
         lines += ["", _cut_short("pull requests")]

@@ -40,6 +40,7 @@ from cabinet.pacts.heal import (
 )
 from cabinet.pacts.healing import Task, Work
 from cabinet.pacts.project import Project
+from cabinet.pacts.pulls import PullRequest
 from cabinet.pacts.scm import ScmError
 from cabinet.pacts.services import services
 
@@ -101,7 +102,7 @@ _FIRST: dict[Task, type[_First]] = {
 # worktree holds.
 @step
 def tend(work: Tend) -> PushWork | OpenPull | Resurvey | _First:
-    opened = work.pr.is_opened
+    opened = isinstance(work.pr, PullRequest)
     # `heal.main`'s branch has no pull request until `open_pull` makes one, and
     # pushes it then: a branch that stood down must not land on the remote as a
     # copy of the base.

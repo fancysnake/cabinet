@@ -75,7 +75,7 @@ from cabinet.pacts.healing import (
     Work,
 )
 from cabinet.pacts.project import HEAL_NEEDS, Project
-from cabinet.pacts.pulls import PullRequest, Watched
+from cabinet.pacts.pulls import PullRequest, Unopened, Watched
 from cabinet.pacts.scm import ScmError
 from cabinet.pacts.services import services
 
@@ -173,7 +173,7 @@ async def muster_main(run: MusterMain) -> Chart | PickJob:
     except (ScmError, ForgeError) as error:
         return run.but(stopped=str(error)).to(Chart)
     title = f"fix: make {project.base} green"
-    pull = PullRequest.unopened(branch, project.base, title)
+    pull = Unopened(title=title, branch=branch, base=project.base)
     return Work(run=run, pr=pull, red=red).one_per_job().to(PickJob)
 
 

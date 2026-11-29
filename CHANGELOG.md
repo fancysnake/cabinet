@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+### Changed
+
+- In the result of a heal cast, a row with no pull request has `number: null`
+  where it had `0`: the base branch that `heal.main` surveys, and a fix branch
+  it never opened.
+
 ## [8.2.0] - 2026-11-29
 
 ### Added

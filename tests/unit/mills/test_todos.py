@@ -219,7 +219,7 @@ class TestBase:
         red = Check(name="checks", passed=False, id=1)
 
         assert _TODOS.base(Board(checks=[red]), _PROJECT) == Surveyed(
-            number=0,
+            number=None,
             branch="main",
             url="",
             todos=["ci"],

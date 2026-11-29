@@ -1,15 +1,16 @@
 """One class per heal step, named for it.
 
 A step is reached by returning its class. The carriers these rebuild are in
-`pacts/healing.py`: the cast's steps take a `Run`, a branch's take a `Work`.
-The three in the middle of an `answer` round carry what the round has read
-beside the `Work`, and hand the `Work` back on when the round is done.
+`pacts/healing.py`: the cast's steps take a `Run`, a branch's take a `Work`,
+or a `Pulled` where they need its pull request. The three in the middle of an
+`answer` round carry what the round has read beside the `Work`, and hand the
+`Work` back on when the round is done.
 """
 
 from pydantic import BaseModel
 
 from cabinet.pacts.agent import Prompt
-from cabinet.pacts.healing import Run, Work
+from cabinet.pacts.healing import Pulled, Run, Work
 from cabinet.pacts.threads import Answer, Thread, TriageItem
 
 
@@ -59,7 +60,7 @@ class Tend(Work):
     pass
 
 
-class Resurvey(Work):
+class Resurvey(Pulled):
     pass
 
 
@@ -107,17 +108,17 @@ class LandJob(Work):
     pass
 
 
-class SettleLeft(Work):
+class SettleLeft(Pulled):
     pass
 
 
-class ReadThreads(Work):
+class ReadThreads(Pulled):
     pass
 
 
 # The triage, waiting for your answer to each item, beside the batch it read.
 class AskTriage(BaseModel):
-    work: Work
+    work: Pulled
     items: list[TriageItem]
     threads: list[Thread]
     # Every thread open on the pull request, the ones past the batch too: how
@@ -126,7 +127,7 @@ class AskTriage(BaseModel):
 
 
 class AnswerThreads(BaseModel):
-    work: Work
+    work: Pulled
     unsettled: int
     # The whole thing the agent is sent, assembled where the triage and your
     # answers to it are both in hand.
@@ -140,7 +141,7 @@ class AnswerThreads(BaseModel):
 # What the agent answered, one entry per triaged thread, waiting to be posted
 # by the step that can reach the forge.
 class PostAnswers(BaseModel):
-    work: Work
+    work: Pulled
     items: list[Answer]
     threads: list[Thread]
 
@@ -148,25 +149,25 @@ class PostAnswers(BaseModel):
 # The answers before they are posted: `drafts` wait for your word, and `items`
 # are the ones you took.
 class ApproveReplies(BaseModel):
-    work: Work
+    work: Pulled
     drafts: list[Answer]
     items: list[Answer] = []
     threads: list[Thread]
 
 
-class AnswerGate(Work):
+class AnswerGate(Pulled):
     pass
 
 
-class LandAnswers(Work):
+class LandAnswers(Pulled):
     pass
 
 
-class QualityReview(Work):
+class QualityReview(Pulled):
     pass
 
 
-class PostGuide(Work):
+class PostGuide(Pulled):
     pass
 
 
