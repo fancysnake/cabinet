@@ -26,10 +26,13 @@ The reader already has three things, and the guide never builds them:
 ## 1. Read the change
 
 - **Base**, in order: the ref the request names; else, on the default branch,
-  the last release tag; else, for a merged branch, the merge commit's first
-  parent; else the fork point, `git merge-base <default branch> <branch>`
-  (default branch: `main`, say). Never `HEAD~1`: a three-commit branch then
-  diffs as one commit.
+  the last release tag; else, on the default branch, the ref the last deploy
+  went out on, as the project names it; else, for a merged branch, the merge
+  commit's first parent; else the fork point,
+  `git merge-base <default branch> <branch>` (default branch: `main`, say).
+  Never `HEAD~1`: a three-commit branch then diffs as one commit. On the
+  default branch the fork point is the tip, so its diff is empty. An empty
+  diff there is not proof that nothing changed.
 - `git diff --stat <base>`, then the diff, then `git status`.
 - List the **changed behaviours**: what a user, a job or stored data now
   meets differently. Rank them. First the behaviour the change was made for.

@@ -171,8 +171,9 @@ URL or the command that starts the dev server. With no section, a web change
 takes `dev server` and a CLI or package change takes `branch install`.
 
 1. **Reads the change** against the base the request names. Else it takes the
-   last release tag on the default branch, the merge commit's first parent for
-   a merged branch, or the point where the branch left the default branch. It
+   last release tag on the default branch, the ref the last deploy went out on
+   as the project names it, the merge commit's first parent for a merged
+   branch, or the point where the branch left the default branch. It
    lists the changed behaviours and ranks them: the behaviour the change was
    made for comes first. A change no user, job or stored data meets gets one
    line that says no manual check is needed.
