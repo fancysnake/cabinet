@@ -3536,14 +3536,14 @@ standard = ["httptools (>=0.8.0)", "python-dotenv (>=0.13)", "pyyaml (>=5.1)", "
 
 [[package]]
 name = "vekna"
-version = "3.0.0"
+version = "3.1.0"
 description = "Run coding agents as rituals: ordinary Python programs whose steps you control"
 optional = false
 python-versions = "<3.16,>=3.11"
 groups = ["main"]
 files = [
-    {file = "vekna-3.0.0-py3-none-any.whl", hash = "sha256:506e6f74184d9cac137e75727af0eb77711ae03fc2f5261ca2ca60da4cf824a2"},
-    {file = "vekna-3.0.0.tar.gz", hash = "sha256:43094402d459c573e83c594847293004f0934916f9fffcfa6a42b31e00c74cf6"},
+    {file = "vekna-3.1.0-py3-none-any.whl", hash = "sha256:02ee5e3507b622ca64f1896c81c3fd3eeb4f5b986ab822685dad3ec6849d261d"},
+    {file = "vekna-3.1.0.tar.gz", hash = "sha256:1b17c04b06c1f5a5abf049f78c545180e861337d3b8773dabb03f39b759ef64b"},
 ]
 
 [package.dependencies]
@@ -3555,6 +3555,7 @@ textual = ">=8.2.8,<9.0.0"
 typing-extensions = ">=4.16,<5.0"
 
 [package.extras]
+discord = ["discord.py (>=2.6,<3.0)"]
 trial = ["pytest (>=8.0,<10.0)"]
 
 [[package]]
@@ -3648,4 +3649,4 @@ dev = ["doc8", "flake8", "flake8-import-order", "rstcheck[sphinx]", "ruff", "sph
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "e228d0f8a2dc5a136971b825124e20f1cd43676433f0cdb27abfcf07f1163242"
+content-hash = "cbb44c30e00d77bd428697e0191a55a75c830b6f028d678496e7dc124e90d215"
