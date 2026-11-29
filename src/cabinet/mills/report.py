@@ -68,13 +68,13 @@ _AGREEING = frozenset({"", "ok"})
 
 _TAKES = (
     "Press return or answer ok to take the action above, or answer fix, reject\n"
-    "or file, or say in your own words what should happen."
+    "or file, or say in your own words what should happen.\n->"
 )
 
-_POSTS = "Press return or answer ok to post it, or say what to change."
+_POSTS = "Press return or answer ok to post it, or say what to change.\n->"
 _LAST = (
     "Press return or answer ok to post it. No redrafts are left at this --bound:\n"
-    "anything else leaves the thread open without a reply."
+    "anything else leaves the thread open without a reply.\n->"
 )
 
 # Estimate is the longest of the six labels, which spell TRIAGE.

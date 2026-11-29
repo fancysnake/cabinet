@@ -68,8 +68,8 @@ hands the whole cast to the daemon, which heals the branches side by side.
 Typed at a terminal, `vekna cast heal.mine` stays for the casts it queued:
 vekna prints each one's rows and prompts as they come, and the command exits
 `1` where one of them failed. A queued cast with no terminal following it
-asks in the `vekna` window, and on Discord where vekna has a `[discord]`
-table. Discord sends no empty reply, so tap 👍 or answer `ok` there where a
+asks in the `vekna` window, and on Discord where vekna 3.1.0 or later has a
+`[discord]` table. Discord sends no empty reply, so answer `ok` there where a
 terminal takes the return key. With no daemon running, `heal.mine` prints its
 survey and fails: start one with `vekna`. If the daemon goes away after some
 casts were queued, the report names those and `heal.mine` fails.
@@ -220,8 +220,7 @@ Attended, the task goes round in batches of `--batch` open threads:
    do (fix, reject or file).
 3. **Decide.** Each item is put to you as one card, the most urgent first.
    Press return or answer `ok` to take the reading's proposal, or answer in
-   your own words. On Discord a tap answers: 👍 for `ok`, 🔧 for fix, ❌ for
-   reject, 📝 for file.
+   your own words.
 
     ```text
     #58 Add the export page — thread 1 of 3
