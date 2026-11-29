@@ -175,7 +175,7 @@ Its plugins live under `plugins/`, each with its own manifest and skills.
 | `issues`        | writes, types, sizes and links issues; what `identify` follows          |
 | `release-bump`  | cuts a release: the version, the changelog, the docs                    |
 | `mkdocs-site`   | sets up a MkDocs site, or upgrades one to the standard                  |
-| `smoke-test`    | writes the fifteen-minute manual check for a web or CLI change          |
+| `smoke-test`    | writes the short manual check for a change, where the project tests it  |
 | `modern-python` | writes Python with the newest idioms the project's floor version allows |
 | `heal`          | four skills: resolve a conflict, fix a gate, cover a diff, read threads |
 <!-- --8<-- [end:plugins] -->
