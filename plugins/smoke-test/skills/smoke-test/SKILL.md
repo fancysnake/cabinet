@@ -25,9 +25,11 @@ The reader already has three things, and the guide never builds them:
 
 ## 1. Read the change
 
-- **Base**, in order: the ref the request names; else
-  `git merge-base main <branch>`, or the merge commit's first parent. Never
-  `HEAD~1`: a three-commit branch then diffs as one commit.
+- **Base**, in order: the ref the request names; else, on the default branch,
+  the last release tag; else, for a merged branch, the merge commit's first
+  parent; else the fork point, `git merge-base <default branch> <branch>`
+  (default branch: `main`, say). Never `HEAD~1`: a three-commit branch then
+  diffs as one commit.
 - `git diff --stat <base>`, then the diff, then `git status`.
 - List the **changed behaviours**: what a user, a job or stored data now
   meets differently. Rank them. First the behaviour the change was made for.
@@ -58,11 +60,15 @@ Target: staging
 Any further lines in that section are the project's own facts: the URL, the
 command that starts it. Use them as written.
 
-| Target           | The change runs                                                                                      | The `Start` line                                                                        |
-| ---------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `staging`        | on the deployed staging site                                                                         | the URL                                                                                 |
-| `dev server`     | on the project's dev server, on the branch, with the dev database                                    | start the dev server; migrate only if the branch adds a migration                       |
-| `branch install` | from the branch, installed in the project's local virtualenv, with the reader's own config and state | stop the running copy if it is long-running, install the branch, run it                 |
+<!-- --8<-- [start:targets] -->
+
+| Target           | The change runs                                                                                                                                  | The `Start` line                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `staging`        | on the deployed staging site                                                                                                                     | the URL                                                                 |
+| `dev server`     | on the project's dev server, on the branch, with the dev database                                                                                | start the dev server; migrate only if the branch adds a migration       |
+| `branch install` | from the branch, installed the way the project's own files install it locally (a virtualenv, for one), with the reader's own config and state | stop the running copy if it is long-running, install the branch, run it |
+
+<!-- --8<-- [end:targets] -->
 
 No section: a web change takes `dev server`, a CLI or package change takes
 `branch install`. Never take `staging` unasked.
@@ -73,6 +79,9 @@ Never invent one. When a released copy of the tool can be on `PATH`, write
 the command so that it runs the branch's copy.
 
 The reader has the branch checked out. `Start` does not say so.
+
+`staging` can still run old code. On the line before `Start`, say that it must
+run this branch, and how to see that if the project's section says.
 
 `branch install` uses the reader's real state. When the branch rewrites
 stored state so the released version cannot read it back, say so on the line
@@ -92,16 +101,16 @@ The guide never contains:
 - a step for what the deploy or CI already proved: migrations, "the site
   loads", the test suite, the linters, the build
 
-A check that needs one of these is not in the guide. It gets one line under
-`Not checked`.
+A check that needs one of these is not in the guide. Every check the guide
+leaves out, whatever the reason, gets one line under `Not checked`.
 
 **Steps.** One line each: one action, then what to see within seconds.
 
 - Follow the ranking from step 1. A reader who stops after step 1 has checked
   the main thing.
 - One step per changed behaviour. A guard the diff adds (a permission, a
-  validation, a refused flag) gets a step only when a broken guard loses data
-  or lets someone in.
+  validation, a refused flag) gets a step only when a broken guard causes a
+  harm step 1 names.
 - Name the data by kind, "an event with one published session", and assume
   it exists.
 - Name the URL, the field, the key, the command. Skip the clicks in between.

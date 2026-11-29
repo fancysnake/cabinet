@@ -164,21 +164,18 @@ The project names its target in a `Smoke test` section of its `CLAUDE.md` or
 Target: staging
 ```
 
-| Target           | The change runs                                                               |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `staging`        | on the deployed staging site                                                  |
-| `dev server`     | on the project's dev server, on the branch, with the dev database             |
-| `branch install` | from the branch, installed in the project's local virtualenv, with your state |
+--8<-- "plugins/smoke-test/skills/smoke-test/SKILL.md:targets"
 
 More lines in that section give the project's own facts, such as the staging
 URL or the command that starts the dev server. With no section, a web change
 takes `dev server` and a CLI or package change takes `branch install`.
 
-1. **Reads the change** against the base the request names, else where the
-   branch left the base branch. It lists the changed behaviours and ranks
-   them: the behaviour the change was made for comes first. A change no user,
-   job or stored data meets gets one line that says no manual check is
-   needed.
+1. **Reads the change** against the base the request names. Else it takes the
+   last release tag on the default branch, the merge commit's first parent for
+   a merged branch, or the point where the branch left the default branch. It
+   lists the changed behaviours and ranks them: the behaviour the change was
+   made for comes first. A change no user, job or stored data meets gets one
+   line that says no manual check is needed.
 2. **Finds the target** from the project's section, or takes the default.
 3. **Writes the guide.** `Start` is one line of at most three commands, each
    taken from the project. Each step is one line: one action, and one thing
