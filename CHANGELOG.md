@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+### Added
+
+- The questions of `answer` take a tap on Discord: 👍 takes the reading's
+  proposal or posts the drafted reply, and 🔧, ❌ and 📝 on a triage card
+  answer fix, reject and file. A terminal lists the same answers with a number
+  each, and still takes a return key or your own words.
+
 ### Changed
+
+- vekna 3.3.0 is the lowest supported.
 
 - The `smoke-test` skill tests where the project says: a `Smoke test` section
   in the project's `CLAUDE.md` or `AGENTS.md` names the target as `staging`,
