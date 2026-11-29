@@ -1,6 +1,6 @@
 {
   "name": "smoke-test",
-  "description": "Write the fifteen-minute manual check for a change where users meet it — staging or a production preview for a web app, the installed build for a CLI — plus the untouched neighbours it could have broken.",
+  "description": "Write the short manual check for a change: a few plain steps that prove it works where the project is tested — staging, the dev server on the branch, or the branch installed locally.",
   "author": {
     "name": "Radosław Ganczarek",
     "email": "radoslaw@ganczarek.in"
