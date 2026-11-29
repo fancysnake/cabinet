@@ -9,7 +9,6 @@ and this project adheres to [Semantic Versioning].
 
 ### Added
 
-- cabinet accepts vekna 4.x as well as 3.0.0 and later.
 - The questions of `answer` take a tap on Discord: 👍 takes the reading's
   proposal or posts the drafted reply, and 🔧, ❌ and 📝 on a triage card
   answer fix, reject and file. A terminal lists the same answers with a number
@@ -17,7 +16,7 @@ and this project adheres to [Semantic Versioning].
 
 ### Changed
 
-- **Breaking:** cabinet needs vekna 4.0.0 or later.
+- vekna 3.2.0 is the lowest supported.
 
 ## [8.1.0] - 2026-11-28
 
