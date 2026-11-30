@@ -37,7 +37,7 @@ from cabinet.pacts.heal import (
     StandDown,
     Tend,
 )
-from cabinet.pacts.healing import Work
+from cabinet.pacts.healing import Pulled
 from cabinet.pacts.issues import Listing
 from cabinet.pacts.project import CiJob, Project
 from cabinet.pacts.scm import ScmError
@@ -161,7 +161,7 @@ async def settle_left(work: SettleLeft) -> ReadThreads | Tend:
 # Where a round finds nothing more to do. A branch the writer has worked on
 # goes to the gate with whatever it changed, and a branch it never touched, or
 # touched without changing a file, has nothing to land.
-async def _landing(work: Work, note: str = "") -> Tend | AnswerGate | SetAside:
+async def _landing(work: Pulled, note: str = "") -> Tend | AnswerGate | SetAside:
     work = work.noting(note)
     if not work.spent(answer_threads.name):
         return work.to(Tend)
@@ -176,7 +176,7 @@ async def _landing(work: Work, note: str = "") -> Tend | AnswerGate | SetAside:
 # once the rounds are spent, without asking the forge. A forge with none open
 # is the task done, and the branch wears the answered label for it. Beside the
 # batch, how many threads are open in all.
-async def _batch(work: Work) -> tuple[list[Thread], int]:
+async def _batch(work: Pulled) -> tuple[list[Thread], int]:
     if work.spent(read_threads.name) >= ROUNDS:
         return [], 0
     project = work.run.project
@@ -295,7 +295,7 @@ async def answer_threads(
 # A redraft in the wrong shape leaves the draft as it was, to be asked about
 # again. The thread is the ritual's to know: a redraft cannot move the reply
 # under another one.
-async def _redrafted(work: Work, draft: Answer, said: str) -> Answer | Fallen:
+async def _redrafted(work: Pulled, draft: Answer, said: str) -> Answer | Fallen:
     came = await agent_for(work).ask_for(
         services().prompts.redraft(work.run.project, draft, said),
         output=Answer,

@@ -32,7 +32,7 @@ class Todos(TodosProtocol):
         red = _red(board, project)
         todos: list[Task] = ["ci"] if red else []
         return Surveyed(
-            number=0, branch=project.base, url="", todos=todos, red=red, threads=0
+            number=None, branch=project.base, url="", todos=todos, red=red, threads=0
         )
 
     @override

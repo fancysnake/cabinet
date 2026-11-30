@@ -8,11 +8,20 @@ from cabinet.pacts.budgets import BATCH, Batch, Budgeted, Reserving
 from cabinet.pacts.components import Components
 from cabinet.pacts.hops import Hop
 from cabinet.pacts.project import Project
-from cabinet.pacts.pulls import Board, Bound, PullListing, PullRequest, Watched
+from cabinet.pacts.pulls import (
+    Board,
+    Bound,
+    Opened,
+    PullListing,
+    PullRequest,
+    Unopened,
+    Watched,
+)
 from cabinet.pacts.threads import Thread
 
 _RunT = TypeVar("_RunT", bound="Run")
 _WorkT = TypeVar("_WorkT", bound="Work")
+_AnyT = TypeVar("_AnyT", bound="AnyBranch")
 
 # What a branch may need next, in the order a cast does it: the base merged
 # in, CI made green, a review posted, the threads answered, the guide posted:
@@ -62,9 +71,10 @@ class Facts(BaseModel):
     behind: bool
 
 
-# What the survey made of one pull request.
+# What the survey made of one pull request, or of the base, which has no
+# number.
 class Surveyed(BaseModel):
-    number: int
+    number: int | None
     branch: str
     url: str
     todos: list[Task]
@@ -87,7 +97,8 @@ Outcome = Literal["worked", "blocked"]
 
 
 class Checked(BaseModel):
-    number: int
+    # None for a branch whose pull request was never opened.
+    number: int | None
     branch: str
     url: str
     # Whether the branch's tasks were worked through, or it was given up on.
@@ -101,12 +112,23 @@ class Checked(BaseModel):
     # The one way a row is built, for the branch `pull` names.
     @classmethod
     def of(
-        cls, pull: PullRequest, outcome: Outcome, *, unpushed: int | None, note: str
+        cls,
+        pull: Opened | Unopened,
+        outcome: Outcome,
+        *,
+        unpushed: int | None,
+        note: str,
     ) -> Self:
+        number: int | None
+        match pull:
+            case Opened():
+                number, url = pull.number, pull.url
+            case Unopened():
+                number, url = None, ""
         return cls(
-            number=pull.number,
+            number=number,
             branch=pull.branch,
-            url=pull.url,
+            url=url,
             outcome=outcome,
             unpushed=unpushed,
             note=note,
@@ -259,7 +281,7 @@ class Run(Reserving, Hop):
 # Every field a step may route forward, in one annotation, so the copy that
 # carries them can be one method.
 _Update: TypeAlias = dict[
-    str, Run | PullRequest | dict[str, int] | list[Task] | list[Watched] | bool | str
+    str, Run | Opened | dict[str, int] | list[Task] | list[Watched] | bool | str
 ]
 
 
@@ -300,7 +322,7 @@ class Handing(Red):
 # budgets" means — a fresh Work is built per pull request and inherits nothing.
 class Work(Budgeted, Handing, Hop):
     run: Run
-    pr: PullRequest
+    pr: PullRequest | Opened | Unopened
     merging: bool = False
     # What the repair loop should run next, empty for the step's own gate: the
     # narrow task named when the gate broke, so an agent's attempt is judged by
@@ -326,9 +348,10 @@ class Work(Budgeted, Handing, Hop):
     def base_ref(self) -> str:
         return f"{self.run.project.remote}/{self.pr.base}"
 
-    # The steps that take a branch, and no others: ending a branch means
-    # routing the `Run` this carries, which has a `to` of its own.
-    def to(self, kind: type[_WorkT]) -> _WorkT:
+    # The steps any branch can take, and no others: `Pulled.holding` is the way
+    # to the ones that need a pull request, and ending a branch means routing the
+    # `Run` this carries, which has a `to` of its own.
+    def to(self, kind: type[_AnyT]) -> _AnyT:
         return self._rebuilt(kind)
 
     # The fields a step routes forward on its way through a branch, with
@@ -411,10 +434,9 @@ class Work(Budgeted, Handing, Hop):
     def pushed(self) -> Self:
         return self._copied({"changed": False})
 
-    # The forge opened the branch's pull request, as this number at this URL.
-    def opened(self, number: int, url: str) -> Self:
-        update: dict[str, int | str] = {"number": number, "url": url}
-        return self._copied({"pr": self.pr.model_copy(update=update)})
+    # The branch has its pull request now, one no listing has read.
+    def opened(self, pull: Opened) -> Self:
+        return self._copied({"pr": pull})
 
     # The step that gives up on the branch says why, once.
     def stopped_by(self, reason: str) -> Self:
@@ -461,6 +483,27 @@ class Work(Budgeted, Handing, Hop):
     def abandoned(self, reason: str) -> Run:
         row = self.checked("blocked", unpushed=None, note=f"left mid-flight: {reason}")
         return self.run.rowed(row).but(stopped=reason)
+
+
+# The base of every step class any branch can take.
+class AnyBranch(Work):
+    pass
+
+
+# A branch with a listed pull request: what every step that reads or writes the
+# pull request takes. From here every step is in reach.
+class Pulled(Work):
+    pr: PullRequest
+
+    # `work` with its pull request in hand.
+    @classmethod
+    def holding(cls, work: Work, pr: PullRequest) -> Self:
+        update: _Update = {"pr": pr}
+        held = work.model_copy(update=update)
+        return cls.model_validate_json(held.model_dump_json())
+
+    def to(self, kind: type[_WorkT]) -> _WorkT:
+        return self._rebuilt(kind)
 
 
 # What a cast that worked branches came to: every pull request's survey, what

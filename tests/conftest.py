@@ -11,7 +11,7 @@ from vekna.lexicon import Done, step
 from vekna.trial import Trial
 
 from cabinet.inits.services import Services
-from cabinet.pacts.healing import Run, Work
+from cabinet.pacts.healing import Pulled, Run
 from cabinet.pacts.project import Agent, Models, Project
 from cabinet.pacts.pulls import PULL_LIMIT, Board, Check, PullRequest, Watched
 from cabinet.pacts.services import bind
@@ -175,8 +175,8 @@ def pull() -> PullRequest:
 
 
 @pytest.fixture
-def work() -> Work:
-    return Work(run=Run(project=Project(agent=AGENT), attended=False), pr=_pull())
+def work() -> Pulled:
+    return Pulled(run=Run(project=Project(agent=AGENT), attended=False), pr=_pull())
 
 
 # A whole cast reads its project from the cwd, the way a real one does.

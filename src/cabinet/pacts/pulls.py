@@ -1,6 +1,6 @@
 """Pull requests as the forge lists them, and what CI says about them."""
 
-from typing import Annotated, Self
+from typing import Annotated
 
 from pydantic import BaseModel, Field
 
@@ -16,33 +16,39 @@ Bound = Annotated[int, Field(ge=1, le=5)]
 PULL_LIMIT = 1000
 
 
-# One pull request as the forge lists it, in the rituals' own words: which
-# forge spelled the fields is the adapter's business.
-class PullRequest(BaseModel):
+# A pull request the forge has, listed or only just opened.
+class Opened(BaseModel):
     number: int
     title: str
     url: str
     branch: str
     base: str
+
+
+# One pull request as the forge lists it, in the rituals' own words: which
+# forge spelled the fields is the adapter's business.
+class PullRequest(Opened):
     updated_at: str
     # As they stood at the listing. Read by the survey, once: a label a cast
     # puts on later is that cast's own business.
     labels: list[str] = []
 
-    # A branch `heal.main` works on before the forge has a pull request for it:
-    # no number, URL or listing time yet.
-    @classmethod
-    def unopened(cls, branch: str, base: str, title: str) -> Self:
-        return cls(
-            number=0, title=title, url="", branch=branch, base=base, updated_at=""
-        )
-
-    @property
-    def is_opened(self) -> bool:
-        return self.number != 0
-
     def wears(self, label: str) -> bool:
         return label in self.labels
+
+
+# A branch `heal.main` works on before the forge has a pull request for it:
+# what opening one takes, and nothing the forge gives back.
+class Unopened(BaseModel):
+    title: str
+    branch: str
+    base: str
+
+    # The forge opened it, as this number at this URL.
+    def opened(self, number: int, url: str) -> Opened:
+        return Opened(
+            number=number, title=self.title, url=url, branch=self.branch, base=self.base
+        )
 
 
 # Your open pull requests, and whether the forge listed them all: a listing

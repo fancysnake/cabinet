@@ -5,7 +5,8 @@ import json
 import pytest
 from vekna.trial import Trial
 
-from cabinet.gates.ritual.vekna.heal.branch import open_pull, push_work, tend
+from cabinet.gates.ritual.vekna.heal.agents import session
+from cabinet.gates.ritual.vekna.heal.branch import finish_pr, open_pull, push_work, tend
 from cabinet.gates.ritual.vekna.heal.cast import muster_main
 from cabinet.pacts.heal import (
     Chart,
@@ -14,11 +15,12 @@ from cabinet.pacts.heal import (
     OpenPull,
     PickJob,
     PushWork,
+    Survey,
     Tend,
 )
-from cabinet.pacts.healing import Heal, Run, Surveyed, Work
+from cabinet.pacts.healing import Checked, Heal, Run, Surveyed, Task, Work
 from cabinet.pacts.project import Project
-from cabinet.pacts.pulls import Check, PullRequest
+from cabinet.pacts.pulls import Check, Unopened
 from cabinet.rituals.heal_main import heal_main
 from tests.conftest import FETCH, LIST, STATUS, board, fetches, listing, row, watched
 
@@ -45,10 +47,10 @@ _OPEN = "gh api repos*pulls -X POST*"
 _URL = "https://github.com/o/r/pull/9"
 _OPENED = json.dumps({"number": 9, "html_url": _URL})
 _SURVEYED = Surveyed(
-    number=0, branch="main", url="", todos=["ci"], red=[_CHECKS], threads=0
+    number=None, branch="main", url="", todos=["ci"], red=[_CHECKS], threads=0
 )
-_NOTHING = Surveyed(number=0, branch="main", url="", todos=[], red=[], threads=0)
-_FIX = PullRequest.unopened(_BRANCH, "main", "fix: make main green")
+_NOTHING = Surveyed(number=None, branch="main", url="", todos=[], red=[], threads=0)
+_FIX = Unopened(title="fix: make main green", branch=_BRANCH, base="main")
 
 
 def _pulls(trial: Trial, *rows: dict[str, object]) -> None:
@@ -175,6 +177,17 @@ class TestTend:
 
         assert trial.walk(tend, stood_down.to(Tend)) == stood_down.to(OpenPull)
 
+    @staticmethod
+    @pytest.mark.parametrize("task", ["answer", "review", "guide"])
+    def test_a_task_needing_a_pull_request_is_noted_and_passed_over(
+        trial: Trial, fixing: Work, task: Task
+    ) -> None:
+        asked = fixing.but(todos=[task])
+
+        assert trial.walk(tend, asked.to(Tend)) == fixing.noting(
+            f"{task} needs a pull request, so it was not worked"
+        ).to(Tend)
+
 
 class TestPushWork:
     @staticmethod
@@ -220,9 +233,14 @@ class TestOpenPull:
         trial.shell.replies(when=_PUSH)
         trial.shell.replies(when=_OPEN, stdout=_OPENED)
 
-        assert trial.walk(open_pull, fixing.to(OpenPull)) == fixing.opened(
-            9, _URL
-        ).noting(_URL).to(FinishPr)
+        transition = trial.walk(open_pull, fixing.to(OpenPull))
+
+        opened = fixing.opened(_FIX.opened(9, _URL))
+        assert transition == opened.noting(_URL).to(FinishPr)
+        assert isinstance(transition, FinishPr)
+        assert transition.checked("worked", unpushed=0, note="") == Checked(
+            number=9, branch=_BRANCH, url=_URL, outcome="worked", unpushed=0
+        )
         assert trial.shell.commands[-1] == (
             "gh api repos/{owner}/{repo}/pulls -X POST"
             f" -f head={_BRANCH} -f base=main"
@@ -246,6 +264,15 @@ class TestOpenPull:
         assert "the gate is still red" in trial.shell.commands[-1]
 
     @staticmethod
+    def test_a_branch_already_opened_is_not_opened_again(
+        trial: Trial, fixing: Work
+    ) -> None:
+        opened = fixing.opened(_FIX.opened(9, _URL))
+
+        assert trial.walk(open_pull, opened.to(OpenPull)) == opened.to(FinishPr)
+        assert trial.shell.commands == []
+
+    @staticmethod
     def test_nothing_committed_is_nothing_opened(trial: Trial, fixing: Work) -> None:
         trial.shell.replies(when=_BEYOND, stdout="0\n")
 
@@ -263,3 +290,23 @@ class TestOpenPull:
         assert trial.walk(open_pull, fixing.to(OpenPull)) == fixing.noting(
             "could not open the pull request: no such head"
         ).to(FinishPr)
+
+
+class TestFinishPr:
+    @staticmethod
+    def test_a_branch_never_opened_has_a_row_with_no_number(
+        trial: Trial, fixing: Work
+    ) -> None:
+        trial.shell.replies(when="test*git rev-list --count*", exit_code=1)
+
+        assert trial.walk(finish_pr, fixing.to(FinishPr)) == fixing.run.rowed(
+            Checked(
+                number=None, branch=_BRANCH, url="", outcome="worked", unpushed=None
+            )
+        ).to(Survey)
+
+
+class TestSession:
+    @staticmethod
+    def test_a_branch_with_no_pull_request_is_keyed_by_its_name(fixing: Work) -> None:
+        assert session(fixing, "job_gate") == f"job_gate-{_BRANCH}"
