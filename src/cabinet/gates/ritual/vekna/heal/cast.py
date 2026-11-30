@@ -111,13 +111,7 @@ async def _listed(run: _RunT) -> tuple[_RunT, list[PullRequest]]:
 # engine's budget instead would raise past `chart` with a branch half-merged.
 # A plan works no task, so it spends nothing on a branch.
 def _overrun(run: Run, branches: int) -> str:
-    if not run.tasks or services().steps.fits(run, branches):
-        return ""
-    jobs = len(run.project.ci.jobs)
-    return (
-        f"{jobs} CI jobs at --bound {run.bound} can take more steps than a cast"
-        " has: configure fewer CI jobs or cast with a smaller --bound"
-    )
+    return services().steps.overrun(run, branches) if run.tasks else ""
 
 
 # Queued for the survey, where the worst the queue can spend fits.
@@ -136,6 +130,9 @@ async def muster_mine(run: MusterMine) -> Handoff | Summon:
         await services().scm(run.project).fetch()
     except (ScmError, ForgeError) as error:
         return run.but(stopped=str(error)).to(Handoff)
+    # Each queued `heal.pr` works one branch.
+    if stopped := _overrun(run, 1):
+        return run.but(stopped=stopped).to(Handoff)
     queue = services().pulls.wanted(pulls, run.project)
     return run.but(queue=queue).to(Summon)
 

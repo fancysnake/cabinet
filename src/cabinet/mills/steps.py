@@ -74,6 +74,13 @@ class Steps(StepsProtocol):
     # `heal.main` works one branch that walks only some of these steps, so
     # one branch's worst covers it.
     @override
-    def fits(self, run: Run, branches: int) -> bool:
+    def overrun(self, run: Run, branches: int) -> str:
         worst = self.opening(branches) + branches * self.heal_share(run)
-        return worst <= HEAL_STEPS
+        if worst <= HEAL_STEPS:
+            return ""
+        jobs = len(run.project.ci.jobs)
+        counted = f" on {branches} pull requests" if branches > 1 else ""
+        return (
+            f"{jobs} CI jobs at --bound {run.bound}{counted} can take more steps"
+            " than a cast has: configure fewer CI jobs or cast with a smaller --bound"
+        )

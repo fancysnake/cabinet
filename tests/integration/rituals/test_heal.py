@@ -234,6 +234,15 @@ class TestMuster:
             Chart
         )
 
+    # Said by this cast, rather than by every `heal.pr` it would have queued.
+    @staticmethod
+    def test_mine_with_more_ci_jobs_than_fit_queues_nothing(trial: Trial) -> None:
+        _preflight(trial)
+        trial.shell.replies(when=LIST, stdout=listing(row(7)))
+        run = crowded(MusterMine)
+
+        assert trial.walk(muster_mine, run) == run.but(stopped=OVERRUN).to(Handoff)
+
     # Wherever the cwd stands, and wait label or not: it was asked for by
     # number.
     @staticmethod
@@ -253,38 +262,41 @@ class TestMuster:
     # Stopped at the muster, before a branch is read: running out of steps
     # mid-branch would lose the report.
     @staticmethod
-    def test_this_with_more_ci_jobs_than_fit_fails_the_cast(trial: Trial) -> None:
+    def test_this_with_more_ci_jobs_than_fit_fails_the_cast(
+        trial: Trial, pull: PullRequest
+    ) -> None:
         _preflight(trial)
         trial.shell.replies(when=LIST, stdout=listing(row(7)))
         trial.shell.replies(when=HERE, stdout="feature\n")
-        run = MusterThis(attended=True, project=crowded(), bound=5)
+        run = crowded(MusterThis)
 
-        transition = trial.walk(muster_this, run)
-
-        assert isinstance(transition, Chart)
-        assert transition.stopped == OVERRUN
-        assert [pull.number for pull in transition.queue] == [7]
+        assert trial.walk(muster_this, run) == run.but(
+            queue=[pull], stopped=OVERRUN
+        ).to(Chart)
 
     @staticmethod
-    def test_pr_with_more_ci_jobs_than_fit_fails_the_cast(trial: Trial) -> None:
+    def test_pr_with_more_ci_jobs_than_fit_fails_the_cast(
+        trial: Trial, pull: PullRequest
+    ) -> None:
         _preflight(trial)
         trial.shell.replies(when=LIST, stdout=listing(row(7)))
-        run = Run(attended=True, project=crowded(), bound=5)
+        run = crowded(Run)
 
-        transition = trial.walk(muster_pr, MusterPr(run=run, number=7))
-
-        assert isinstance(transition, Chart)
-        assert transition.stopped == OVERRUN
+        assert trial.walk(muster_pr, MusterPr(run=run, number=7)) == run.but(
+            queue=[pull], stopped=OVERRUN
+        ).to(Chart)
 
     # A plan works no branch, so it spends no steps on one.
     @staticmethod
-    def test_a_plan_with_more_ci_jobs_than_fit_is_surveyed(trial: Trial) -> None:
+    def test_a_plan_with_more_ci_jobs_than_fit_is_surveyed(
+        trial: Trial, pull: PullRequest
+    ) -> None:
         _preflight(trial)
         trial.shell.replies(when=LIST, stdout=listing(row(7)))
         trial.shell.replies(when=HERE, stdout="feature\n")
-        run = MusterThis(attended=True, project=crowded(), bound=5, tasks=[])
+        run = crowded(MusterThis, tasks=())
 
-        assert isinstance(trial.walk(muster_this, run), Survey)
+        assert trial.walk(muster_this, run) == run.but(queue=[pull]).to(Survey)
 
     @staticmethod
     def test_pr_found_in_a_listing_cut_short_says_so(

@@ -133,9 +133,10 @@ class SizesProtocol(Protocol):
 
 
 class StepsProtocol(Protocol):
-    # Whether the worst a cast can spend working `branches` branches, at its
-    # bound and its configured CI jobs, fits the engine's step budget.
-    def fits(self, run: Run, branches: int) -> bool: ...
+    # Why the worst a cast can spend working `branches` branches, at its
+    # bound and its configured CI jobs, does not fit the engine's step budget,
+    # or nothing where it fits.
+    def overrun(self, run: Run, branches: int) -> str: ...
 
 
 class ReportProtocol(Protocol):

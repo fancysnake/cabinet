@@ -143,7 +143,7 @@ class TestMusterMain:
     @staticmethod
     def test_more_ci_jobs_than_fit_fails_the_cast(trial: Trial) -> None:
         _listed(trial)
-        run = Run(project=crowded(), attended=False, tasks=["ci"], bound=5)
+        run = crowded(Run)
 
         assert trial.walk(muster_main, run.to(MusterMain)) == run.but(
             surveyed=[_SURVEYED], stopped=OVERRUN

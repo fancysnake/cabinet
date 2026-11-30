@@ -9,14 +9,15 @@ from cabinet.specs import HEAL_STEPS
 _STEPS = Steps()
 
 
-def _run(*, bound: int = 3, jobs: int | None = None) -> Run:
-    project = (
-        Project()
-        if jobs is None
-        else Project.model_validate(
-            {"ci": {"jobs": {f"job{index}": {"gate": "true"} for index in range(jobs)}}}
-        )
-    )
+_PROJECT = Project()
+
+
+def _jobs(count: int) -> Project:
+    jobs = {f"job{index}": {"gate": "true"} for index in range(count)}
+    return Project.model_validate({"ci": {"jobs": jobs}})
+
+
+def _run(project: Project = _PROJECT, *, bound: int = 3) -> Run:
     return Run(attended=True, project=project, bound=bound)
 
 
@@ -45,23 +46,29 @@ class TestHealShare:
         assert _STEPS.heal_share(_run()) == self._WORST
 
 
-class TestFits:
+class TestOverrun:
     @staticmethod
     def test_one_branch_fits_at_the_default_bound_and_jobs() -> None:
-        assert _STEPS.fits(_run(), 1)
+        assert not _STEPS.overrun(_run(), 1)
 
     # The highest bound: fourteen steps a job, ninety-one for the rest of
     # the branch and four around it.
     @staticmethod
     def test_the_most_jobs_one_branch_fits() -> None:
-        assert _STEPS.fits(_run(bound=5, jobs=64), 1)
+        assert not _STEPS.overrun(_run(_jobs(64), bound=5), 1)
 
     @staticmethod
     def test_one_job_more_does_not_fit() -> None:
-        assert not _STEPS.fits(_run(bound=5, jobs=65), 1)
+        assert _STEPS.overrun(_run(_jobs(65), bound=5), 1) == (
+            "65 CI jobs at --bound 5 can take more steps than a cast has: "
+            "configure fewer CI jobs or cast with a smaller --bound"
+        )
 
     # Two pull requests on one head branch are two branches' worth of steps.
     @staticmethod
     def test_every_branch_of_the_queue_is_counted() -> None:
-        assert _STEPS.fits(_run(bound=5, jobs=29), 2)
-        assert not _STEPS.fits(_run(bound=5, jobs=30), 2)
+        assert not _STEPS.overrun(_run(_jobs(29), bound=5), 2)
+        assert _STEPS.overrun(_run(_jobs(30), bound=5), 2) == (
+            "30 CI jobs at --bound 5 on 2 pull requests can take more steps than"
+            " a cast has: configure fewer CI jobs or cast with a smaller --bound"
+        )

@@ -11,12 +11,13 @@ from vekna.lexicon import Done, step
 from vekna.trial import Trial
 
 from cabinet.inits.services import Services
-from cabinet.pacts.healing import Pulled, Run
+from cabinet.pacts.healing import TASKS, Pulled, Run, Task
 from cabinet.pacts.project import Agent, Models, Project
 from cabinet.pacts.pulls import PULL_LIMIT, Board, Check, PullRequest, Watched
 from cabinet.pacts.services import bind
 
 _ResultT = TypeVar("_ResultT")
+_RunT = TypeVar("_RunT", bound=Run)
 
 # The same rows the real forge would list, in gh's own spelling.
 LIST = (
@@ -89,18 +90,21 @@ def watched(*checks: Check, of: Project | None = None) -> list[Watched]:
 
 # One CI job more than a branch fits at the highest bound, and what a cast
 # says of it.
-def crowded() -> Project:
+_CROWD = 65
+_CROWD_BOUND = 5
+OVERRUN = (
+    f"{_CROWD} CI jobs at --bound {_CROWD_BOUND} can take more steps than a cast"
+    " has: configure fewer CI jobs or cast with a smaller --bound"
+)
+
+
+def crowded(kind: type[_RunT], *, tasks: tuple[Task, ...] = TASKS) -> _RunT:
     jobs: dict[str, dict[str, str]] = {
         "checks": {},
-        **{f"job{index}": {} for index in range(64)},
+        **{f"job{index}": {} for index in range(_CROWD - 1)},
     }
-    return Project.model_validate({"ci": {"jobs": jobs}})
-
-
-OVERRUN = (
-    "65 CI jobs at --bound 5 can take more steps than a cast has: "
-    "configure fewer CI jobs or cast with a smaller --bound"
-)
+    crowd = Project.model_validate({"ci": {"jobs": jobs}})
+    return kind(attended=True, project=crowd, bound=_CROWD_BOUND, tasks=list(tasks))
 
 
 def fetches(trial: Trial) -> None:
