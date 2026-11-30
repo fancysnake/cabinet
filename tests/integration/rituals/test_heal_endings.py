@@ -10,6 +10,7 @@ from vekna.trial import Trial
 from cabinet.gates.ritual.vekna.heal.branch import finish_pr, set_aside, stand_down
 from cabinet.gates.ritual.vekna.heal.cast import chart, handoff
 from cabinet.gates.ritual.vekna.heal.review import quality_review
+from cabinet.mills.steps import Steps
 from cabinet.pacts.budgets import ROUNDS
 from cabinet.pacts.guide import Guide
 from cabinet.pacts.heal import (
@@ -35,7 +36,6 @@ from cabinet.pacts.healing import (
 )
 from cabinet.pacts.project import Project
 from cabinet.pacts.pulls import PullRequest
-from cabinet.pacts.services import services
 from cabinet.pacts.threads import (
     ITEM,
     Answer,
@@ -341,18 +341,6 @@ class TestChart:
         assert "the forge listed as many" in trial.deltas[0]
 
     @staticmethod
-    def test_a_cast_out_of_steps_ends_without_failing(
-        trial: Trial, project: Project, pull: PullRequest
-    ) -> None:
-        run = Run(attended=True, project=project, queue=[pull])
-
-        assert trial.walk(chart, run.to(Chart)) == Done(Healed(not_reached=["feature"]))
-        assert (
-            "out of steps at this --bound and CI jobs, not reached: feature"
-            in trial.deltas[0]
-        )
-
-    @staticmethod
     def test_a_stopped_cast_is_said_before_it_fails(
         trial: Trial, project: Project
     ) -> None:
@@ -403,16 +391,6 @@ class TestHandoff:
 
         assert trial.walk(handoff, run.to(Handoff)) == Done(Handed())
         assert trial.deltas == []
-
-    @staticmethod
-    def test_a_cast_out_of_steps_ends_without_failing(
-        trial: Trial, project: Project, pull: PullRequest
-    ) -> None:
-        run = Run(attended=True, project=project, queue=[pull])
-
-        assert trial.walk(handoff, run.to(Handoff)) == Done(
-            Handed(not_reached=["feature"])
-        )
 
     @staticmethod
     def test_a_stopped_cast_is_said_before_it_fails(
@@ -673,10 +651,10 @@ class TestWholeCast:
     # the merge stood down, every configured job red and green only on its last
     # run, every round of answers approved and their gate stood down, and the
     # guide.
-    # The longest a branch can run, and what its share spoke for.
+    # The longest a branch can run, and what the step mill counts for it.
     @staticmethod
     @pytest.mark.parametrize("bound", [1, 2])
-    def test_the_worst_a_branch_can_spend_is_what_was_reserved(
+    def test_the_worst_a_branch_can_spend_is_what_the_mill_counts(
         trial: Trial, here: Path, bound: int
     ) -> None:
         (here / ".vekna.toml").write_text(
@@ -769,11 +747,9 @@ class TestWholeCast:
                 "ci": {"jobs": {job: {"gate": f"mise run {job}"} for job in _JOBS}},
             }
         )
-        share = services().steps.heal_share(
-            Run(attended=True, project=project, bound=bound)
-        )
-        assert share is not None
-        assert len(trial.steps) == services().steps.opening(1) + share
+        steps = Steps()
+        share = steps.heal_share(Run(attended=True, project=project, bound=bound))
+        assert len(trial.steps) == steps.opening(1) + share
 
     @staticmethod
     def test_a_gitlab_project_speaks_glab(trial: Trial, here: Path) -> None:

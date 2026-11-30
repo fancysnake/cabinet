@@ -107,12 +107,13 @@ branch with nothing else left gets its guide. A task the branch already had in
 this cast is not worked a second time, so a check that is still red waits for
 the next cast. The cast leaves the branch when a survey finds nothing new.
 
-A cast takes a branch only where the worst that branch can spend fits its
+A cast works a branch only where the worst that branch can spend fits its
 step budget of 1,003 steps. The budget is sized for `heal.mine` surveying and
 queuing the thousand pull requests GitHub lists. A branch spends at most 105
-steps at the default `--bound` and three CI jobs, so a much larger `--bound`
-still fits. A branch that does not fit ends the cast without failing it, and
-the report names it as not reached. Cast again with a smaller `--bound`.
+steps at the default `--bound` and three CI jobs, so dozens of CI jobs still
+fit. Where the `--bound` and the configured CI jobs do not fit, the cast fails
+before it touches a branch and says so. Configure fewer CI jobs, or cast again
+with a smaller `--bound`.
 
 Every open pull request of yours is listed, up to a thousand: GitHub's search
 returns no more, and GitLab's listing stops there to fit the step budget. A

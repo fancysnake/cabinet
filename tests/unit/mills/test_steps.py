@@ -1,4 +1,4 @@
-"""How much of a cast's step budget it speaks for, branch by branch."""
+"""How much of a cast's step budget a branch can spend, and whether it fits."""
 
 from cabinet.mills.steps import Steps
 from cabinet.pacts.healing import Run
@@ -9,8 +9,15 @@ from cabinet.specs import HEAL_STEPS
 _STEPS = Steps()
 
 
-def _run(reserved: int = 0) -> Run:
-    return Run(attended=True, project=Project(), bound=3, reserved=reserved)
+def _run(*, bound: int = 3, jobs: int | None = None) -> Run:
+    project = (
+        Project()
+        if jobs is None
+        else Project.model_validate(
+            {"ci": {"jobs": {f"job{index}": {"gate": "true"} for index in range(jobs)}}}
+        )
+    )
+    return Run(attended=True, project=project, bound=bound)
 
 
 class TestOpening:
@@ -19,6 +26,12 @@ class TestOpening:
         branches = 2
 
         assert _STEPS.opening(branches) == 1 + branches + 1 + 1
+
+    # `heal.mine` on the most pull requests a forge lists: every step
+    # `opening` counts.
+    @staticmethod
+    def test_the_most_the_forge_lists_fits() -> None:
+        assert _STEPS.opening(PULL_LIMIT) == HEAL_STEPS
 
 
 class TestHealShare:
@@ -31,20 +44,24 @@ class TestHealShare:
     def test_the_worst_a_branch_can_spend(self) -> None:
         assert _STEPS.heal_share(_run()) == self._WORST
 
-    def test_a_branch_that_just_fits(self) -> None:
-        assert _STEPS.heal_share(_run(HEAL_STEPS - self._WORST)) == self._WORST
 
-    def test_none_where_the_branch_does_not_fit(self) -> None:
-        assert _STEPS.heal_share(_run(HEAL_STEPS - self._WORST + 1)) is None
-
-    # A cast that works a branch works one, with the steps around it spoken
-    # for first.
+class TestFits:
     @staticmethod
-    def test_one_branch_fits_at_the_default_bound() -> None:
-        assert _STEPS.heal_share(_run(_STEPS.opening(1))) is not None
+    def test_one_branch_fits_at_the_default_bound_and_jobs() -> None:
+        assert _STEPS.fits(_run(), 1)
 
-    # `heal.mine` on the most pull requests a forge lists: every step
-    # `opening` counts.
+    # The highest bound: fourteen steps a job, ninety-one for the rest of
+    # the branch and four around it.
     @staticmethod
-    def test_the_most_the_forge_lists_fits() -> None:
-        assert _STEPS.opening(PULL_LIMIT) == HEAL_STEPS
+    def test_the_most_jobs_one_branch_fits() -> None:
+        assert _STEPS.fits(_run(bound=5, jobs=64), 1)
+
+    @staticmethod
+    def test_one_job_more_does_not_fit() -> None:
+        assert not _STEPS.fits(_run(bound=5, jobs=65), 1)
+
+    # Two pull requests on one head branch are two branches' worth of steps.
+    @staticmethod
+    def test_every_branch_of_the_queue_is_counted() -> None:
+        assert _STEPS.fits(_run(bound=5, jobs=29), 2)
+        assert not _STEPS.fits(_run(bound=5, jobs=30), 2)

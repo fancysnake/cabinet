@@ -87,6 +87,22 @@ def watched(*checks: Check, of: Project | None = None) -> list[Watched]:
     return Board(checks=list(checks)).watched(of or Project())
 
 
+# One CI job more than a branch fits at the highest bound, and what a cast
+# says of it.
+def crowded() -> Project:
+    jobs: dict[str, dict[str, str]] = {
+        "checks": {},
+        **{f"job{index}": {} for index in range(64)},
+    }
+    return Project.model_validate({"ci": {"jobs": jobs}})
+
+
+OVERRUN = (
+    "65 CI jobs at --bound 5 can take more steps than a cast has: "
+    "configure fewer CI jobs or cast with a smaller --bound"
+)
+
+
 def fetches(trial: Trial) -> None:
     for command in FETCH:
         trial.shell.replies(when=command)

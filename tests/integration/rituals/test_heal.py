@@ -42,16 +42,16 @@ from cabinet.pacts.healing import (
 )
 from cabinet.pacts.project import Project
 from cabinet.pacts.pulls import Check, PullRequest
-from cabinet.pacts.services import services
 from cabinet.rituals.heal_mine import heal_mine
 from cabinet.rituals.heal_this import heal_this
-from cabinet.specs import HEAL_STEPS
 from tests.conftest import (
     HERE,
     LIST,
+    OVERRUN,
     THREADS,
     board,
     comment,
+    crowded,
     listing,
     node,
     page,
@@ -151,7 +151,6 @@ class TestMuster:
 
         assert isinstance(transition, Summon)
         assert [pull.number for pull in transition.queue] == [7, 8]
-        assert transition.reserved == services().steps.opening(2)
 
     @staticmethod
     def test_mine_carries_a_listing_cut_short_to_the_report(
@@ -250,7 +249,42 @@ class TestMuster:
 
         assert isinstance(transition, Survey)
         assert [pull.number for pull in transition.queue] == [7]
-        assert transition.reserved == services().steps.opening(1)
+
+    # Stopped at the muster, before a branch is read: running out of steps
+    # mid-branch would lose the report.
+    @staticmethod
+    def test_this_with_more_ci_jobs_than_fit_fails_the_cast(trial: Trial) -> None:
+        _preflight(trial)
+        trial.shell.replies(when=LIST, stdout=listing(row(7)))
+        trial.shell.replies(when=HERE, stdout="feature\n")
+        run = MusterThis(attended=True, project=crowded(), bound=5)
+
+        transition = trial.walk(muster_this, run)
+
+        assert isinstance(transition, Chart)
+        assert transition.stopped == OVERRUN
+        assert [pull.number for pull in transition.queue] == [7]
+
+    @staticmethod
+    def test_pr_with_more_ci_jobs_than_fit_fails_the_cast(trial: Trial) -> None:
+        _preflight(trial)
+        trial.shell.replies(when=LIST, stdout=listing(row(7)))
+        run = Run(attended=True, project=crowded(), bound=5)
+
+        transition = trial.walk(muster_pr, MusterPr(run=run, number=7))
+
+        assert isinstance(transition, Chart)
+        assert transition.stopped == OVERRUN
+
+    # A plan works no branch, so it spends no steps on one.
+    @staticmethod
+    def test_a_plan_with_more_ci_jobs_than_fit_is_surveyed(trial: Trial) -> None:
+        _preflight(trial)
+        trial.shell.replies(when=LIST, stdout=listing(row(7)))
+        trial.shell.replies(when=HERE, stdout="feature\n")
+        run = MusterThis(attended=True, project=crowded(), bound=5, tasks=[])
+
+        assert isinstance(trial.walk(muster_this, run), Survey)
 
     @staticmethod
     def test_pr_found_in_a_listing_cut_short_says_so(
@@ -437,8 +471,7 @@ class TestSurvey:
         with pytest.raises(ForgeLimitedError, match="still rate limited"):
             trial.walk(survey, _surveying(pull, project))
 
-    # Taken with what this cast works and nothing else, the worst it can
-    # spend spoken for.
+    # Taken with what this cast works and nothing else.
     @staticmethod
     def test_a_branch_with_work_is_taken(
         trial: Trial, pull: PullRequest, project: Project
@@ -447,15 +480,12 @@ class TestSurvey:
         trial.shell.replies(when=THREADS, stdout=_OPEN)
         trial.shell.replies(when=_BEHIND, exit_code=1)
         run = _surveying(pull, project)
-        share = services().steps.heal_share(run)
-        assert share is not None
 
         transition = trial.walk(survey, run)
 
         assert isinstance(transition, CheckClean)
         assert transition.todos == ["merge", "ci", "review"]
         assert transition.red == [_CHECKS]
-        assert transition.run.reserved == share
         assert transition.run.queue == []
 
     # Every item of a triage is the operator's to decide, so only a cast with
@@ -501,17 +531,6 @@ class TestSurvey:
 
         assert isinstance(transition, Survey)
         assert transition.surveyed[0].todos == ["review"]
-
-    # Nothing went wrong, so nothing fails: the branch stays on the queue,
-    # unread, for the report to name.
-    @staticmethod
-    def test_a_branch_the_budget_has_no_room_for_ends_the_cast(
-        trial: Trial, pull: PullRequest, project: Project
-    ) -> None:
-        full = Survey(attended=True, project=project, queue=[pull], reserved=HEAL_STEPS)
-
-        assert trial.walk(survey, full) == full.to(Chart)
-        assert not trial.shell.commands
 
 
 class TestSummon:

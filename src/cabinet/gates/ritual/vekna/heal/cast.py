@@ -30,9 +30,10 @@ worked in the same cast: the review's comments are threads to answer, and a
 branch with nothing else left gets its guide. No task is handed to a branch
 twice in one cast, so a survey that finds nothing new ends the branch.
 
-A branch is taken only where the worst it can spend still fits the engine's
-step budget; one that does not ends the cast without failing it, and the report
-names what was not reached.
+A cast works a branch only where the worst the branch can spend fits the
+engine's step budget. Where the ``--bound`` and the configured CI jobs make
+that worst too big, the cast fails at its muster and says so, before any
+branch is touched.
 
 Two things end the whole cast rather than one branch: a worktree that is not
 clean, and an agent that dies mid-flight. Both still print the report first,
@@ -105,11 +106,26 @@ async def _listed(run: _RunT) -> tuple[_RunT, list[PullRequest]]:
     return run.listed(listing), listing.pulls
 
 
-# Queued, with every step that works no branch spoken for now that the queue
-# is known.
-def _queued(run: Run, queue: list[PullRequest], kind: type[_RunT]) -> _RunT:
-    opening = services().steps.opening(len(queue))
-    return run.but(queue=queue).spoke_for(opening).to(kind)
+# Why a cast that would work `branches` branches may not start, or nothing
+# where it may. Asked once, before any branch is touched: running out of the
+# engine's budget instead would raise past `chart` with a branch half-merged.
+# A plan works no task, so it spends nothing on a branch.
+def _overrun(run: Run, branches: int) -> str:
+    if not run.tasks or services().steps.fits(run, branches):
+        return ""
+    jobs = len(run.project.ci.jobs)
+    return (
+        f"{jobs} CI jobs at --bound {run.bound} can take more steps than a cast"
+        " has: configure fewer CI jobs or cast with a smaller --bound"
+    )
+
+
+# Queued for the survey, where the worst the queue can spend fits.
+def _queued(run: Run, queue: list[PullRequest]) -> Chart | Survey:
+    run = run.but(queue=queue)
+    if stopped := _overrun(run, len(queue)):
+        return run.but(stopped=stopped).to(Chart)
+    return run.to(Survey)
 
 
 # Every open pull request of yours the forge lists, bar the parked ones.
@@ -121,7 +137,7 @@ async def muster_mine(run: MusterMine) -> Handoff | Summon:
     except (ScmError, ForgeError) as error:
         return run.but(stopped=str(error)).to(Handoff)
     queue = services().pulls.wanted(pulls, run.project)
-    return _queued(run, queue, Summon)
+    return run.but(queue=queue).to(Summon)
 
 
 # The open pull request of yours for the branch at the cwd.
@@ -136,7 +152,7 @@ async def muster_this(run: MusterThis) -> Chart | Survey:
     if not (queue := services().pulls.at(pulls, here)):
         stopped = f"no open pull request of yours has {here} as its branch"
         return run.but(stopped=stopped).to(Chart)
-    return _queued(run, queue, Survey)
+    return _queued(run, queue)
 
 
 # The open pull request of yours `heal.mine` queued this cast for. Surveyed
@@ -153,7 +169,7 @@ async def muster_pr(mustering: MusterPr) -> Chart | Survey:
     if not (queue := services().pulls.numbered(pulls, mustering.number)):
         stopped = f"no open pull request of yours is #{mustering.number}"
         return run.but(stopped=stopped).to(Chart)
-    return _queued(run, queue, Survey)
+    return _queued(run, queue)
 
 
 # The base itself, where a configured job is red on it and no fix of yours is
@@ -167,6 +183,8 @@ async def muster_main(run: MusterMain) -> Chart | PickJob:
         run, red = await _base_read(run)
         if not (red and run.tasks):
             return run.to(Chart)
+        if stopped := _overrun(run, 1):
+            return run.but(stopped=stopped).to(Chart)
         if dirty := await uncommitted(project):
             return run.but(stopped=dirty).to(Chart)
         branch = await _fix_cut(project)
@@ -210,20 +228,13 @@ async def _fix_cut(project: Project) -> str:
 async def survey(run: Survey) -> Chart | Survey | CheckClean:
     if not run.queue:
         return run.to(Chart)
-    # Asked before the survey rather than after: a branch the budget has no
-    # room for is left unread. Not a failure, and the
-    # report names it; running out of the engine's budget instead would raise
-    # past `chart` with a branch half-merged.
-    # A plan works no task, so it takes no branch and has no share to ask for.
-    if (share := services().steps.heal_share(run) if run.tasks else 0) is None:
-        return run.to(Chart)
     pull = run.queue[0]
     row = await _surveyed(run.project, pull)
     emit_delta(services().report.surveyed(row))
     after = run.took(row)
     if isinstance(row, Unsurveyed) or not after.worked(row.todos):
         return after.to(Survey)
-    return after.take(row, pull, share).to(CheckClean)
+    return after.take(row, pull).to(CheckClean)
 
 
 # `heal.mine`'s survey: read the next pull request's facts, say what it
@@ -305,13 +316,7 @@ def chart(run: Chart) -> Done[Healed]:
     if run.failed():
         # The rows above name the branches; the error only counts them.
         raise RitualError(run.stopped or f"branches blocked: {len(run.blocked())}")
-    return Done(
-        Healed(
-            surveyed=run.surveyed,
-            checked=run.checked,
-            not_reached=[pull.branch for pull in run.queue],
-        )
-    )
+    return Done(Healed(surveyed=run.surveyed, checked=run.checked))
 
 
 # `heal.mine`'s ending: it says which cast took each branch and does not wait
@@ -322,10 +327,4 @@ def handoff(run: Handoff) -> Done[Handed]:
         emit_delta(services().report.handed(run))
     if run.stopped:
         raise RitualError(run.stopped)
-    return Done(
-        Handed(
-            surveyed=run.surveyed,
-            queued=run.queued,
-            not_reached=[pull.branch for pull in run.queue],
-        )
-    )
+    return Done(Handed(surveyed=run.surveyed, queued=run.queued))

@@ -22,7 +22,18 @@ from cabinet.pacts.healing import Checked, Heal, Run, Surveyed, Task, Work
 from cabinet.pacts.project import Project
 from cabinet.pacts.pulls import Check, Unopened
 from cabinet.rituals.heal_main import heal_main
-from tests.conftest import FETCH, LIST, STATUS, board, fetches, listing, row, watched
+from tests.conftest import (
+    FETCH,
+    LIST,
+    OVERRUN,
+    STATUS,
+    board,
+    crowded,
+    fetches,
+    listing,
+    row,
+    watched,
+)
 
 _RED = json.dumps(
     [
@@ -124,6 +135,18 @@ class TestMusterMain:
 
         assert trial.walk(muster_main, run.to(MusterMain)) == run.but(
             surveyed=[_SURVEYED]
+        ).to(Chart)
+        assert trial.shell.commands[-1] == board("main")
+
+    # Stopped before a branch is cut: running out of steps mid-fix would lose
+    # the report.
+    @staticmethod
+    def test_more_ci_jobs_than_fit_fails_the_cast(trial: Trial) -> None:
+        _listed(trial)
+        run = Run(project=crowded(), attended=False, tasks=["ci"], bound=5)
+
+        assert trial.walk(muster_main, run.to(MusterMain)) == run.but(
+            surveyed=[_SURVEYED], stopped=OVERRUN
         ).to(Chart)
         assert trial.shell.commands[-1] == board("main")
 

@@ -133,12 +133,9 @@ class SizesProtocol(Protocol):
 
 
 class StepsProtocol(Protocol):
-    # Steps a cast spends on a queue of `queue` branches outside any branch.
-    def opening(self, queue: int) -> int: ...
-
-    # What the next branch may spend; `None` where the budget has no room
-    # for it.
-    def heal_share(self, run: Run) -> int | None: ...
+    # Whether the worst a cast can spend working `branches` branches, at its
+    # bound and its configured CI jobs, fits the engine's step budget.
+    def fits(self, run: Run, branches: int) -> bool: ...
 
 
 class ReportProtocol(Protocol):
