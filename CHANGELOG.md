@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning].
 
 ### Changed
 
+- A heal cast whose `--bound` and configured CI jobs do not fit its step
+  budget fails before it touches a branch and names both, where it ended
+  without failing and reported the branch as
+  `out of steps at this --bound and CI jobs, not reached`. `heal.main` is
+  checked too, and `heal.mine` before it queues a cast. The result of a heal
+  cast has no `not_reached`: it was always empty.
+
 - In the result of a heal cast, a row with no pull request has `number: null`
   where it had `0`: the base branch that `heal.main` surveys, and a fix branch
   it never opened.

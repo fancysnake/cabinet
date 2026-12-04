@@ -52,18 +52,17 @@ class Steps(StepsProtocol):
     # Every step that works no branch: the muster, a `survey` per branch and
     # the one that finds the queue empty, and the ending (`chart`, or `handoff`
     # for `heal.mine`).
-    @override
-    def opening(self, queue: int) -> int:
+    @staticmethod
+    def opening(queue: int) -> int:
         return queue + 3
 
-    # The worst one branch can spend, or `None` where the budget has no room
-    # for it: the steps walked once, the surveys again, `resolve_conflicts`,
-    # the loop of `gate_check`, every configured job red, and every round of
-    # `answer`.
-    @override
-    def heal_share(self, run: Run) -> int | None:
+    # The worst one branch can spend: the steps walked once, the surveys
+    # again, `resolve_conflicts`, the loop of `gate_check`, every configured
+    # job red, and every round of `answer`.
+    @staticmethod
+    def heal_share(run: Run) -> int:
         jobs = len(run.project.ci.jobs)
-        steps = (
+        return (
             _ONCE
             + _AGAIN
             + _attempts(run.bound)
@@ -71,6 +70,17 @@ class Steps(StepsProtocol):
             + _jobs(run.bound, jobs)
             + _answer(run.bound)
         )
-        if run.reserved + steps > HEAL_STEPS:
-            return None
-        return steps
+
+    # `heal.main` works one branch that walks only some of these steps, so
+    # one branch's worst covers it.
+    @override
+    def overrun(self, run: Run, branches: int) -> str:
+        worst = self.opening(branches) + branches * self.heal_share(run)
+        if worst <= HEAL_STEPS:
+            return ""
+        jobs = len(run.project.ci.jobs)
+        counted = f" on {branches} pull requests" if branches > 1 else ""
+        return (
+            f"{jobs} CI jobs at --bound {run.bound}{counted} can take more steps"
+            " than a cast has: configure fewer CI jobs or cast with a smaller --bound"
+        )

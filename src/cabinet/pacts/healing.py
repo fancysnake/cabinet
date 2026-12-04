@@ -4,7 +4,7 @@ from typing import Annotated, Literal, Self, TypeAlias, TypeVar, get_args
 
 from pydantic import BaseModel, Field
 
-from cabinet.pacts.budgets import BATCH, Batch, Budgeted, Reserving
+from cabinet.pacts.budgets import BATCH, Batch, Budgeted
 from cabinet.pacts.components import Components
 from cabinet.pacts.hops import Hop
 from cabinet.pacts.project import Project
@@ -156,7 +156,7 @@ _RunUpdate: TypeAlias = dict[
 
 
 # Every step carries this, because the report is owed however the cast ends.
-class Run(Reserving, Hop):
+class Run(Hop):
     project: Project
     bound: Bound = 3
     attended: bool
@@ -266,13 +266,11 @@ class Run(Reserving, Hop):
         return bool(self.stopped or self.tasks or self.truncated)
 
     # `pull` taken with the tasks it will get and the red checks `ci` works
-    # through, and the worst it can spend spoken for. A fresh `Work` per pull
-    # request, so no budget survives the branch change.
-    def take(self, row: Surveyed, pull: PullRequest, steps: int) -> "Work":
+    # through. A fresh `Work` per pull request, so no budget survives the
+    # branch change.
+    def take(self, row: Surveyed, pull: PullRequest) -> "Work":
         todos = self.worked(row.todos)
-        return Work(
-            run=self.spoke_for(steps), pr=pull, todos=todos, taken=todos, red=row.red
-        )
+        return Work(run=self, pr=pull, todos=todos, taken=todos, red=row.red)
 
     def rowed(self, row: Checked) -> Self:
         return self.but(checked=[*self.checked, row])
@@ -506,17 +504,15 @@ class Pulled(Work):
         return self._rebuilt(kind)
 
 
-# What a cast that worked branches came to: every pull request's survey, what
-# became of each branch, and what it never reached.
+# What a cast that worked branches came to: every pull request's survey and
+# what became of each branch.
 class Healed(BaseModel):
     surveyed: list[Surveyed | Unsurveyed] = []
     checked: list[Checked] = []
-    not_reached: list[str] = []
 
 
-# What `heal.mine` came to: every pull request's survey, the cast each branch
-# with work went to, and what it never reached.
+# What `heal.mine` came to: every pull request's survey and the cast each
+# branch with work went to.
 class Handed(BaseModel):
     surveyed: list[Surveyed | Unsurveyed] = []
     queued: list[Queued] = []
-    not_reached: list[str] = []

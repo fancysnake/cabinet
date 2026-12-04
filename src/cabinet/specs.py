@@ -23,7 +23,7 @@ CARD_WIDTH = 80
 WHOLE = 100.0
 
 # The engine's step budget for one heal cast. Running out of it raises past
-# `chart` and loses the report, so `survey` takes a branch only where the worst
+# `chart` and loses the report, so a cast works a branch only where the worst
 # it can spend still fits. Sized for the cast that spends most: `heal.mine` on
 # the most pull requests a forge lists (`PULL_LIMIT`), a `summon` for each,
 # and the muster, the `summon` that finds the queue empty and `handoff`
