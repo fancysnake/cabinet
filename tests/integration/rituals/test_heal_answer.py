@@ -856,20 +856,29 @@ class TestPostAnswers:
         assert trial.walk(post_answers, answering) == written.to(ReadThreads)
         assert trial.shell.commands == [f"{_REPLY} -f body='{signed('guarded')}'"]
 
+    # The bot list goes from the config to the forge as the threads are read,
+    # and the reply then settles a thread the named login opened.
     @staticmethod
-    def test_a_thread_a_bot_opened_is_resolved(trial: Trial, work: Work) -> None:
+    def test_a_thread_a_configured_bot_opened_is_resolved(
+        trial: Trial, work: Work
+    ) -> None:
+        theirs = node("PRRT_1", page([_THEIRS]), path="src/thing.py", line=12)
+        trial.shell.replies(when=THREADS, stdout=_threads(theirs))
         trial.shell.replies(when="gh api repos/*")
         trial.shell.replies(when=_RESOLVE)
-        written = _written(work)
-        app = Comment(id="101", author="coderabbitai", body="guard", bot=True)
-        answering = PostAnswers(
-            work=written,
-            items=[Answer(thread="PRRT_1", reply="guarded")],
-            threads=[_THREAD.model_copy(update={"comments": [app]})],
-        )
+        trial.coding.replies(TriageNotes(items=[_ITEM]))
+        configured = _configured(_attended(work), bots=["alice"])
 
-        assert trial.walk(post_answers, answering) == written.to(ReadThreads)
-        assert trial.shell.commands[1].endswith("-f id=PRRT_1")
+        triage = trial.walk(read_threads, configured.to(ReadThreads))
+        assert isinstance(triage, AskTriage)
+        answering = PostAnswers(
+            work=triage.work,
+            items=[Answer(thread="PRRT_1", reply="guarded")],
+            threads=triage.threads,
+        )
+        trial.walk(post_answers, answering)
+
+        assert trial.shell.commands[-1].endswith("-f id=PRRT_1")
 
     @staticmethod
     def test_an_issue_is_opened_and_named_in_the_reply(

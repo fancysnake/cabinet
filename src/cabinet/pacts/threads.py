@@ -72,9 +72,8 @@ class Thread(BaseModel):
     def raised_by(self) -> str:
         return self.comments[0].author if self.comments else ""
 
-    # Whether the ritual resolves it after replying: one you opened, or one
-    # a bot did. A person resolves their own thread, having
-    # read the reply.
+    # Whether the ritual resolves it after replying: one you opened, or one a
+    # bot did. A person resolves their own thread, having read the reply.
     @property
     def closable(self) -> bool:
         if not self.comments:

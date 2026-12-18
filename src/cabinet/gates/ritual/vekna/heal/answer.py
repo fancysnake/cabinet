@@ -63,7 +63,7 @@ _POSTS = {"ok": "👍"}
 
 
 async def _unsettled(project: Project, number: int) -> list[Thread]:
-    threads = await services().forge(project).threads(number)
+    threads = await services().forge(project).threads(number, project.bots)
     return [thread for thread in threads if thread.waits]
 
 

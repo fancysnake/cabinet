@@ -27,7 +27,7 @@ async def quality_review(work: QualityReview) -> Tend | SetAside | Chart:
     project = work.run.project
     number = work.pr.number
     try:
-        threads = await services().forge(project).threads(number)
+        threads = await services().forge(project).threads(number, project.bots)
     except ForgeError as error:
         return work.noting(str(error)).to(SetAside)
     prompt = services().prompts.review(

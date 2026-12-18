@@ -370,10 +370,6 @@ async def _one(number: int, finding: Finding, *, refs: _DiffRefs | None) -> str:
 
 
 class GitlabForge(ForgeProtocol):
-    # `bots`: every bot login, since GitLab names none itself.
-    def __init__(self, bots: Sequence[str]) -> None:
-        self._bots = bots
-
     @override
     async def pulls(self) -> PullListing:
         listed = await _pages(
@@ -430,7 +426,7 @@ class GitlabForge(ForgeProtocol):
         )
 
     @override
-    async def threads(self, number: int) -> list[Thread]:
+    async def threads(self, number: int, bots: Sequence[str]) -> list[Thread]:
         me = await _read(
             _USER, _api("user"), "glab could not say who you are", "a user"
         )
@@ -440,7 +436,7 @@ class GitlabForge(ForgeProtocol):
             "glab could not read the discussions",
             "discussions",
         )
-        read = (_thread(one, me.id, self._bots) for one in found)
+        read = (_thread(one, me.id, bots) for one in found)
         held = [thread for thread in read if thread is not None]
         at = await _read(
             _LOCATED,

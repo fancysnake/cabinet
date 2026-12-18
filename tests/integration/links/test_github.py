@@ -13,7 +13,7 @@ from cabinet.pacts.pulls import PULL_LIMIT, Board, Check, PullRequest
 from cabinet.pacts.threads import ITEM, Comment, Finding, Posted, Thread, settles
 from tests.conftest import comment, drive, node, page, threads_page
 
-_FORGE = GithubForge([])
+_FORGE = GithubForge()
 
 _LIST = (
     f"gh pr list --author @me --state open --limit {PULL_LIMIT} "
@@ -199,7 +199,7 @@ class TestThreads:
         trial.shell.replies(when=_GRAPHQL, stdout=threads_page(page([held, settled])))
         _remarks(trial)
 
-        assert drive(trial, lambda: _FORGE.threads(7)) == [
+        assert drive(trial, lambda: _FORGE.threads(7, [])) == [
             _THREAD,
             Thread(id="PRRT_2", resolved=True),
         ]
@@ -214,7 +214,7 @@ class TestThreads:
         )
         _remarks(trial)
 
-        [thread] = drive(trial, lambda: _FORGE.threads(7))
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
 
         assert thread.comments[0].mine
 
@@ -227,7 +227,7 @@ class TestThreads:
         )
         _remarks(trial)
 
-        [thread] = drive(trial, lambda: _FORGE.threads(7))
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
 
         assert [one.bot for one in thread.comments] == [True, False]
 
@@ -239,7 +239,7 @@ class TestThreads:
         )
         _remarks(trial)
 
-        [thread] = drive(trial, lambda: GithubForge(["alice"]).threads(7))
+        [thread] = drive(trial, lambda: _FORGE.threads(7, ["alice"]))
 
         assert [one.bot for one in thread.comments] == [True, False]
 
@@ -251,7 +251,7 @@ class TestThreads:
         trial.shell.replies(when=_GRAPHQL, stdout=threads_page(second))
         _remarks(trial)
 
-        assert drive(trial, lambda: _FORGE.threads(7)) == [
+        assert drive(trial, lambda: _FORGE.threads(7, [])) == [
             _open("PRRT_1", 101),
             _open("PRRT_2", 102),
         ]
@@ -264,7 +264,7 @@ class TestThreads:
         trial.shell.replies(when=_GRAPHQL, stdout=threads_page(page(nodes)))
         _remarks(trial)
 
-        assert drive(trial, lambda: _FORGE.threads(7)) == [
+        assert drive(trial, lambda: _FORGE.threads(7, [])) == [
             _open(f"PRRT_{one}") for one in range(100)
         ]
         assert len([c for c in trial.shell.commands if "graphql" in c]) == 1
@@ -278,7 +278,9 @@ class TestThreads:
         trial.shell.replies(when=_GRAPHQL, stdout=_comments_page(page([])))
         _remarks(trial)
 
-        assert drive(trial, lambda: _FORGE.threads(7)) == [_open("PRRT_1", 101, 102)]
+        found = drive(trial, lambda: _FORGE.threads(7, []))
+
+        assert found == [_open("PRRT_1", 101, 102)]
         assert trial.shell.commands[1].endswith(f"{_REPO} -f id=PRRT_1 -f after=k1")
         assert trial.shell.commands[2].endswith(f"{_REPO} -f id=PRRT_1 -f after=k2")
 
@@ -290,7 +292,7 @@ class TestThreads:
         trial.shell.replies(when=_GRAPHQL, stdout=answer)
 
         with pytest.raises(ForgeError, match="threads this could not read"):
-            drive(trial, lambda: _FORGE.threads(7))
+            drive(trial, lambda: _FORGE.threads(7, []))
 
     @staticmethod
     def test_more_comments_on_a_thread_that_is_gone(trial: Trial) -> None:
@@ -299,7 +301,7 @@ class TestThreads:
         trial.shell.replies(when=_GRAPHQL, stdout='{"data": {"node": null}}')
 
         with pytest.raises(ForgeError, match="comments this could not read"):
-            drive(trial, lambda: _FORGE.threads(7))
+            drive(trial, lambda: _FORGE.threads(7, []))
 
     @staticmethod
     def test_an_answer_that_will_not_parse(trial: Trial) -> None:
@@ -308,7 +310,7 @@ class TestThreads:
         trial.shell.replies(when="slug=*gh api graphql*", stdout=json.dumps(answer))
 
         with pytest.raises(ForgeError, match="threads this could not read"):
-            drive(trial, lambda: _FORGE.threads(7))
+            drive(trial, lambda: _FORGE.threads(7, []))
 
     # gh exits 0 on this and the answer carries no GraphQL error, so the only
     # thing standing between it and a review posted over everything already
@@ -321,7 +323,7 @@ class TestThreads:
         trial.shell.replies(when="slug=*gh api graphql*", stdout=json.dumps(answer))
 
         with pytest.raises(ForgeError, match="threads this could not read"):
-            drive(trial, lambda: _FORGE.threads(7))
+            drive(trial, lambda: _FORGE.threads(7, []))
 
     @staticmethod
     def test_a_reply_goes_under_the_first_comment(trial: Trial) -> None:
@@ -355,7 +357,7 @@ class TestThreads:
         trial.shell.replies(when=_GRAPHQL, stdout=threads_page(page([])))
         _remarks(trial, _remark(_ITEM_URL, _ITEM))
 
-        assert drive(trial, lambda: _FORGE.threads(7)) == [_PLAIN]
+        assert drive(trial, lambda: _FORGE.threads(7, [])) == [_PLAIN]
 
     # Every page of them, as `note` reads them: the graphql answer holds the
     # last hundred only.
@@ -366,7 +368,7 @@ class TestThreads:
         trial.shell.replies(when=_GRAPHQL, stdout=threads_page(page([])))
         _remarks(trial)
 
-        drive(trial, lambda: _FORGE.threads(7))
+        drive(trial, lambda: _FORGE.threads(7, []))
 
         assert "--paginate" in trial.shell.commands[-1]
         assert '.user.login == "me"' in trial.shell.commands[-1]
@@ -378,7 +380,7 @@ class TestThreads:
         trial.shell.replies(when=_REMARKED, stdout='{"ref": "u"}\n')
 
         with pytest.raises(ForgeError, match="comments this could not read"):
-            drive(trial, lambda: _FORGE.threads(7))
+            drive(trial, lambda: _FORGE.threads(7, []))
 
     @staticmethod
     def test_a_plain_review_item_your_comment_settles_is_settled(trial: Trial) -> None:
@@ -386,7 +388,7 @@ class TestThreads:
         reply = _remark(f"{_ITEM_URL}9", f"fixed\n\n{settles(_ITEM_URL)}")
         _remarks(trial, _remark(_ITEM_URL, _ITEM), reply)
 
-        [thread] = drive(trial, lambda: _FORGE.threads(7))
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
 
         assert thread.resolved
 

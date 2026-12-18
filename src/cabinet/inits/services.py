@@ -87,8 +87,8 @@ class Services(ServicesProtocol):
     @override
     def forge(self, project: Project) -> ForgeProtocol:
         if project.forge == "gitlab":
-            return GitlabForge(project.bots)
-        return GithubForge(project.bots)
+            return GitlabForge()
+        return GithubForge()
 
     @override
     def scm(self, project: Project) -> ScmProtocol:

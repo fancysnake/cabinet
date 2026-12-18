@@ -448,10 +448,6 @@ async def _thread(found: _Thread, bots: Sequence[str]) -> Thread:
 
 
 class GithubForge(ForgeProtocol):
-    # `bots`: logins whose comments count as an app's.
-    def __init__(self, bots: Sequence[str]) -> None:
-        self._bots = bots
-
     @override
     async def pulls(self) -> PullListing:
         listed = await asked(_LIST, "gh could not list your pull requests")
@@ -506,8 +502,8 @@ class GithubForge(ForgeProtocol):
 
     # The review threads, then the review items posted as plain comments.
     @override
-    async def threads(self, number: int) -> list[Thread]:
-        found = await _threads_from(number, None, self._bots)
+    async def threads(self, number: int, bots: Sequence[str]) -> list[Thread]:
+        found = await _threads_from(number, None, bots)
         return found + remarked(await _remarks(number))
 
     # The path without the number answers 404, and the reply goes under the
