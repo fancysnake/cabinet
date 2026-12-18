@@ -250,7 +250,23 @@ class TestThreads:
         ]
         trial.shell.replies(when=_DISCUSSIONS, stdout=json.dumps(answer))
 
-        assert drive(trial, lambda: _FORGE.threads(7)) == [_THREAD]
+        assert drive(trial, lambda: _FORGE.threads(7, [])) == [_THREAD]
+
+    @staticmethod
+    def test_a_note_a_named_login_wrote_is_a_bots(trial: Trial) -> None:
+        _logged_in(trial)
+        _located(trial)
+        notes = [
+            {"id": 101, "author": {"username": "alice"}, "resolvable": True},
+            {"id": 102, "author": {"username": "reviewer"}},
+        ]
+        trial.shell.replies(
+            when=_DISCUSSIONS, stdout=json.dumps([{"id": "d1", "notes": notes}])
+        )
+
+        [thread] = drive(trial, lambda: _FORGE.threads(7, ["alice"]))
+
+        assert [one.bot for one in thread.comments] == [True, False]
 
     @staticmethod
     def test_discussions_past_a_full_page_are_asked_for(trial: Trial) -> None:
@@ -259,7 +275,7 @@ class TestThreads:
         trial.shell.replies(when=_DISCUSSIONS, stdout=_discussions(range(100)))
         trial.shell.replies(when=_SECOND, stdout=_discussions([100]))
 
-        assert drive(trial, lambda: _FORGE.threads(7)) == _opened(range(101))
+        assert drive(trial, lambda: _FORGE.threads(7, [])) == _opened(range(101))
         assert trial.shell.commands == [_USER, _DISCUSSIONS, _SECOND, _MR]
 
     # The next-page headers go unread, so a full last page costs one
@@ -271,7 +287,7 @@ class TestThreads:
         trial.shell.replies(when=_DISCUSSIONS, stdout=_discussions(range(100)))
         trial.shell.replies(when=_SECOND, stdout="[]")
 
-        assert drive(trial, lambda: _FORGE.threads(7)) == _opened(range(100))
+        assert drive(trial, lambda: _FORGE.threads(7, [])) == _opened(range(100))
         assert trial.shell.commands == [_USER, _DISCUSSIONS, _SECOND, _MR]
 
     @staticmethod
@@ -280,7 +296,7 @@ class TestThreads:
         _located(trial)
         trial.shell.replies(when=_DISCUSSIONS, stdout=_discussions(range(3)))
 
-        assert drive(trial, lambda: _FORGE.threads(7)) == _opened(range(3))
+        assert drive(trial, lambda: _FORGE.threads(7, [])) == _opened(range(3))
         assert trial.shell.commands == [_USER, _DISCUSSIONS, _MR]
 
     @staticmethod
@@ -290,7 +306,7 @@ class TestThreads:
         trial.shell.replies(when=_DISCUSSIONS, stdout='[{"notes": []}]')
 
         with pytest.raises(ForgeError, match="discussions this could not read"):
-            drive(trial, lambda: _FORGE.threads(7))
+            drive(trial, lambda: _FORGE.threads(7, []))
 
     # By id rather than username: an author with no id is nobody's.
     @staticmethod
@@ -306,7 +322,7 @@ class TestThreads:
             when=_DISCUSSIONS, stdout=json.dumps([{"id": "d1", "notes": notes}])
         )
 
-        [thread] = drive(trial, lambda: _FORGE.threads(7))
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
 
         assert [comment.mine for comment in thread.comments] == [True, False, False]
 
@@ -315,7 +331,7 @@ class TestThreads:
         trial.shell.replies(when=_USER, stdout="{}")
 
         with pytest.raises(ForgeError, match="a user this could not read"):
-            drive(trial, lambda: _FORGE.threads(7))
+            drive(trial, lambda: _FORGE.threads(7, []))
 
     @staticmethod
     def test_a_reply_is_a_note_on_the_discussion(trial: Trial) -> None:
@@ -346,7 +362,7 @@ class TestThreads:
         _located(trial)
         trial.shell.replies(when=_DISCUSSIONS, stdout=_notes(_note(12, _ITEM)))
 
-        assert drive(trial, lambda: _FORGE.threads(7)) == [_PLAIN]
+        assert drive(trial, lambda: _FORGE.threads(7, [])) == [_PLAIN]
 
     @staticmethod
     def test_a_plain_review_note_your_note_settles_is_settled(trial: Trial) -> None:
@@ -355,7 +371,7 @@ class TestThreads:
         reply = _note(13, f"fixed\n\n{settles(_NOTE)}")
         trial.shell.replies(when=_DISCUSSIONS, stdout=_notes(_note(12, _ITEM), reply))
 
-        [thread] = drive(trial, lambda: _FORGE.threads(7))
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
 
         assert thread.resolved
 

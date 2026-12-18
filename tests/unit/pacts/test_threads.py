@@ -141,45 +141,41 @@ def _theirs(*bodies: str) -> Thread:
 class TestClosable:
     @staticmethod
     def test_a_thread_you_opened_is_yours_to_resolve() -> None:
-        assert _thread("guard").closable([])
+        assert _thread("guard").closable
 
     @staticmethod
     def test_a_thread_somebody_else_opened_is_theirs() -> None:
-        assert not _theirs().closable(["coderabbitai"])
+        assert not _theirs().closable
 
     @staticmethod
-    def test_a_thread_a_named_bot_opened_is_resolved_for_it() -> None:
-        assert _theirs().closable(["alice"])
-
-    @staticmethod
-    def test_a_thread_an_app_opened_is_resolved_for_it() -> None:
+    def test_a_thread_a_bot_opened_is_resolved_for_it() -> None:
         app = Comment(id="1", author="coderabbitai", body="guard", bot=True)
 
-        assert Thread(id="PRRT_1", resolved=False, comments=[app]).closable([])
+        assert Thread(id="PRRT_1", resolved=False, comments=[app]).closable
 
     @staticmethod
     def test_a_thread_without_comments_is_not_resolved_for_anyone() -> None:
-        assert not _thread().closable([])
+        assert not _thread().closable
 
 
 class TestWaits:
     @staticmethod
     def test_a_resolved_thread_waits_for_nothing() -> None:
-        assert not _thread("guard").model_copy(update={"resolved": True}).waits([])
+        assert not _thread("guard").model_copy(update={"resolved": True}).waits
 
     @staticmethod
     def test_a_thread_of_theirs_waits_for_its_reply() -> None:
-        assert _theirs().waits([])
+        assert _theirs().waits
 
     @staticmethod
     def test_a_thread_of_theirs_replied_to_no_longer_waits() -> None:
-        assert not _theirs(ANSWERED).waits([])
+        assert not _theirs(ANSWERED).waits
 
     @staticmethod
     def test_a_word_after_the_reply_makes_it_wait_again() -> None:
-        assert _theirs(ANSWERED, "no").waits([])
+        assert _theirs(ANSWERED, "no").waits
 
     # Replied to and still open: the forge failed before the resolve.
     @staticmethod
     def test_a_thread_of_yours_waits_until_it_is_resolved() -> None:
-        assert _thread("guard", ANSWERED).waits([])
+        assert _thread("guard", ANSWERED).waits
