@@ -390,12 +390,14 @@ async def _comment_nodes(thread: str, held: _Comments) -> list[_Comment]:
 
 
 # Every thread from the page `cursor` starts on.
-async def _threads_from(number: int, cursor: str | None) -> list[Thread]:
+async def _threads_from(
+    number: int, cursor: str | None, bots: Sequence[str]
+) -> list[Thread]:
     page = await _thread_page(number, cursor)
-    found = [await _thread(node) for node in page.nodes]
+    found = [await _thread(node, bots) for node in page.nodes]
     if not page.page.more:
         return found
-    return found + await _threads_from(number, page.page.cursor)
+    return found + await _threads_from(number, page.page.cursor, bots)
 
 
 async def _login() -> str:
@@ -424,7 +426,7 @@ async def _remarks(number: int) -> list[Remark]:
         raise ForgeError(msg) from error
 
 
-async def _thread(found: _Thread) -> Thread:
+async def _thread(found: _Thread, bots: Sequence[str]) -> Thread:
     nodes = await _comment_nodes(found.id, found.comments)
     return Thread(
         id=found.id,
@@ -437,7 +439,8 @@ async def _thread(found: _Thread) -> Thread:
                 author=comment.author.login if comment.author else "",
                 body=comment.body,
                 mine=comment.mine,
-                bot=comment.author is not None and comment.author.kind == _BOT,
+                bot=comment.author is not None
+                and (comment.author.kind == _BOT or comment.author.login in bots),
             )
             for comment in nodes
         ],
@@ -445,6 +448,10 @@ async def _thread(found: _Thread) -> Thread:
 
 
 class GithubForge(ForgeProtocol):
+    # `bots`: logins whose comments count as an app's.
+    def __init__(self, bots: Sequence[str]) -> None:
+        self._bots = bots
+
     @override
     async def pulls(self) -> PullListing:
         listed = await asked(_LIST, "gh could not list your pull requests")
@@ -500,7 +507,8 @@ class GithubForge(ForgeProtocol):
     # The review threads, then the review items posted as plain comments.
     @override
     async def threads(self, number: int) -> list[Thread]:
-        return await _threads_from(number, None) + remarked(await _remarks(number))
+        found = await _threads_from(number, None, self._bots)
+        return found + remarked(await _remarks(number))
 
     # The path without the number answers 404, and the reply goes under the
     # thread's first comment: that is the one the REST id names a thread by.

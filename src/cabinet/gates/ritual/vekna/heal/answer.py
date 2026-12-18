@@ -64,7 +64,7 @@ _POSTS = {"ok": "👍"}
 
 async def _unsettled(project: Project, number: int) -> list[Thread]:
     threads = await services().forge(project).threads(number)
-    return [thread for thread in threads if thread.waits(project.bots)]
+    return [thread for thread in threads if thread.waits]
 
 
 # The ritual's reply under a thread, then the thread settled: in that order,
@@ -76,7 +76,7 @@ async def _settled(project: Project, number: int, thread: Thread, reply: str) ->
     forge = services().forge(project)
     if not thread.plain:
         await forge.reply(number, thread, signed(reply))
-        if thread.closable(project.bots):
+        if thread.closable:
             await forge.resolve(number, thread)
         return
     naming = f"{reply}\n\nSettles {thread.id}\n\n{settles(thread.id)}"
@@ -112,7 +112,7 @@ async def _finished(
         if (issue := filed_as(listing.issues, thread.id)) is not None
         and not _named(thread, issue.url)
     ]
-    closing = [thread for thread in answered if thread.closable(project.bots)]
+    closing = [thread for thread in answered if thread.closable]
     for thread in closing:
         await forge.resolve(number, thread)
     for thread, issue in filed:

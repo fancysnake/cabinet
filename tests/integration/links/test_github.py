@@ -13,7 +13,7 @@ from cabinet.pacts.pulls import PULL_LIMIT, Board, Check, PullRequest
 from cabinet.pacts.threads import ITEM, Comment, Finding, Posted, Thread, settles
 from tests.conftest import comment, drive, node, page, threads_page
 
-_FORGE = GithubForge()
+_FORGE = GithubForge([])
 
 _LIST = (
     f"gh pr list --author @me --state open --limit {PULL_LIMIT} "
@@ -228,6 +228,18 @@ class TestThreads:
         _remarks(trial)
 
         [thread] = drive(trial, lambda: _FORGE.threads(7))
+
+        assert [one.bot for one in thread.comments] == [True, False]
+
+    @staticmethod
+    def test_a_comment_a_named_login_wrote_is_a_bots(trial: Trial) -> None:
+        written = page([comment(101, author="alice"), comment(102)])
+        trial.shell.replies(
+            when=_GRAPHQL, stdout=threads_page(page([node("PRRT_1", written)]))
+        )
+        _remarks(trial)
+
+        [thread] = drive(trial, lambda: GithubForge(["alice"]).threads(7))
 
         assert [one.bot for one in thread.comments] == [True, False]
 

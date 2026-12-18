@@ -41,7 +41,7 @@ class Todos(TodosProtocol):
         red = _red(facts.board, project)
         # Threads that want an answer: a thread opened by someone else is
         # theirs to resolve, so it stops counting once the ritual has replied.
-        threads = sum(thread.waits(project.bots) for thread in facts.threads)
+        threads = sum(thread.waits for thread in facts.threads)
         due: set[Task] = set()
         if facts.behind:
             due.add("merge")

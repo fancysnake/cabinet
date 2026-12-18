@@ -857,14 +857,15 @@ class TestPostAnswers:
         assert trial.shell.commands == [f"{_REPLY} -f body='{signed('guarded')}'"]
 
     @staticmethod
-    def test_a_thread_a_named_bot_opened_is_resolved(trial: Trial, work: Work) -> None:
+    def test_a_thread_a_bot_opened_is_resolved(trial: Trial, work: Work) -> None:
         trial.shell.replies(when="gh api repos/*")
         trial.shell.replies(when=_RESOLVE)
-        written = _configured(_written(work), bots=["alice"])
+        written = _written(work)
+        app = Comment(id="101", author="coderabbitai", body="guard", bot=True)
         answering = PostAnswers(
             work=written,
             items=[Answer(thread="PRRT_1", reply="guarded")],
-            threads=[_ALICES],
+            threads=[_THREAD.model_copy(update={"comments": [app]})],
         )
 
         assert trial.walk(post_answers, answering) == written.to(ReadThreads)

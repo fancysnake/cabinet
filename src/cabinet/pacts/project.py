@@ -236,9 +236,9 @@ class Project(BaseModel):
 # The heal rituals share one graph, and one set.
 KEYS = frozenset(Project.model_fields)
 HEAL_NEEDS = KEYS - {"identify_skill"}
-IDENTIFY_NEEDS = frozenset({"forge", "identify_skill", "agent"})
-LABELS_NEEDS = frozenset({"forge", "labels"})
-FORGE_NEEDS = frozenset({"forge"})
+IDENTIFY_NEEDS = frozenset({"forge", "bots", "identify_skill", "agent"})
+LABELS_NEEDS = frozenset({"forge", "bots", "labels"})
+FORGE_NEEDS = frozenset({"forge", "bots"})
 
 
 # `conjure`'s payload: which labels to make, and on which forge. Its own class

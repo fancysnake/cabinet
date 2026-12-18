@@ -13,7 +13,7 @@ from cabinet.pacts.pulls import PULL_LIMIT, Board, Check, PullRequest
 from cabinet.pacts.threads import ITEM, Comment, Finding, Posted, Thread, settles
 from tests.conftest import drive
 
-_FORGE = GitlabForge()
+_FORGE = GitlabForge([])
 
 # The merge requests the listing stops at, at a hundred a page.
 _PULL_PAGES = PULL_LIMIT // 100
@@ -251,6 +251,22 @@ class TestThreads:
         trial.shell.replies(when=_DISCUSSIONS, stdout=json.dumps(answer))
 
         assert drive(trial, lambda: _FORGE.threads(7)) == [_THREAD]
+
+    @staticmethod
+    def test_a_note_a_named_login_wrote_is_a_bots(trial: Trial) -> None:
+        _logged_in(trial)
+        _located(trial)
+        notes = [
+            {"id": 101, "author": {"username": "alice"}, "resolvable": True},
+            {"id": 102, "author": {"username": "reviewer"}},
+        ]
+        trial.shell.replies(
+            when=_DISCUSSIONS, stdout=json.dumps([{"id": "d1", "notes": notes}])
+        )
+
+        [thread] = drive(trial, lambda: GitlabForge(["alice"]).threads(7))
+
+        assert [one.bot for one in thread.comments] == [True, False]
 
     @staticmethod
     def test_discussions_past_a_full_page_are_asked_for(trial: Trial) -> None:
