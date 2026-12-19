@@ -26,7 +26,7 @@ from cabinet.specs import HEAL_STEPS
 
 @ritual("heal.mine", max_steps=HEAL_STEPS)
 def heal_mine(components: Sweep) -> MusterMine:
-    return mustered(MusterMine, components)
+    return mustered(MusterMine, components, *(components.tasks or ()))
 
 
 __all__ = ["heal_mine", "heal_pr"]

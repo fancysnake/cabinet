@@ -68,9 +68,6 @@ class Sweep(Heal):
         Annotated[list[Task], BeforeValidator(_split), Field(min_length=1)] | None
     ) = None
 
-    def working(self, *tasks: Task) -> list[Task]:
-        return super().working(*tasks or self.tasks or ())
-
 
 # One pull request, by number, wherever the cwd stands: what `heal.mine`
 # queues for each branch it surveyed work on.

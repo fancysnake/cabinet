@@ -15,10 +15,12 @@ and this project adheres to [Semantic Versioning].
   `args = { tasks = ["merge"] }` only merges the base into your open pull
   requests. `heal.main` and the task rituals refuse the flag.
 
-- `cabinet.api` is the public module for other tomes: `services`, `Project`,
-  `PullRequest`, `Thread`, `Finding`, `Posted`, `ForgeError` and `ScmError`.
-  Its names are stable across minor releases. Importing it binds the services
-  and registers no ritual. See the Public API page of the manual.
+- `cabinet.api` is the public module for other tomes: `services`, which
+  returns a `SurfaceProtocol` of project, forge and git, with `ForgeProtocol`,
+  `ScmProtocol`, `FORGE_NEEDS`, `Project`, `PullRequest`, `Thread`, `Finding`,
+  `Posted`, `ForgeError` and `ScmError`. Its names are stable across minor
+  releases. Importing it binds the services and registers no ritual. See the
+  Public API page of the manual.
 
 - `pull(number)` on both forges returns the open pull request with that
   number, whoever opened it, and raises `ForgeError` for one that is missing,

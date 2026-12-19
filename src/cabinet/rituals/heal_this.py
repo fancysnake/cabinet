@@ -18,7 +18,7 @@ from cabinet.specs import HEAL_STEPS
 
 @ritual("heal.this", max_steps=HEAL_STEPS)
 def heal_this(components: Sweep) -> MusterThis:
-    return mustered(MusterThis, components)
+    return mustered(MusterThis, components, *(components.tasks or ()))
 
 
 __all__ = ["heal_this"]

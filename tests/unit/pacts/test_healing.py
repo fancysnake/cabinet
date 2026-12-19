@@ -26,23 +26,25 @@ class TestIdentify:
             Identify.model_validate({"bacth": 5})
 
 
-class TestSweep:
+class TestWorking:
     @staticmethod
     def test_no_tasks_named_works_every_task() -> None:
-        assert Sweep().working() == list(TASKS)
-
-    # A flag typed at a terminal is one string.
-    @staticmethod
-    def test_a_comma_separated_flag_names_the_tasks() -> None:
-        assert Sweep.model_validate({"tasks": "merge, ci"}).working() == ["merge", "ci"]
+        assert Heal().working() == list(TASKS)
 
     @staticmethod
     def test_the_tasks_are_worked_in_a_casts_order_once_each() -> None:
-        assert Sweep(tasks=["ci", "merge", "ci"]).working() == ["merge", "ci"]
+        assert Heal().working("ci", "merge", "ci") == ["merge", "ci"]
 
     @staticmethod
     def test_a_plan_works_none_of_the_named_tasks() -> None:
-        assert Sweep(plan_only=True, tasks=["merge"]).working() == []
+        assert Heal(plan_only=True).working("merge") == []
+
+
+class TestSweep:
+    # A flag typed at a terminal is one string.
+    @staticmethod
+    def test_a_comma_separated_flag_names_the_tasks() -> None:
+        assert Sweep.model_validate({"tasks": "merge, ci"}).tasks == ["merge", "ci"]
 
     @staticmethod
     @pytest.mark.parametrize("tasks", [[], "", "merg", 7])

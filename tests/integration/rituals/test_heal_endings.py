@@ -574,6 +574,19 @@ def _worst_answer_gate(trial: Trial, bound: int) -> None:
 
 
 class TestWholeCast:
+    # `--tasks` reaches the cast: a branch whose todos are none of the named
+    # tasks is surveyed and left alone.
+    @staticmethod
+    @pytest.mark.usefixtures("here")
+    def test_pr_works_only_the_tasks_it_is_given(trial: Trial) -> None:
+        _taken(trial, behind=True)
+
+        trial.decide.attended = False
+
+        result = trial.cast(heal_pr, HealPr(number=7, tasks=["ci"]))
+
+        assert result.checked == []
+
     @staticmethod
     @pytest.mark.usefixtures("here")
     def test_pr_merges_pushes_and_reviews(trial: Trial) -> None:

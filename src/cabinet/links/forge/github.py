@@ -27,17 +27,12 @@ from cabinet.pacts.threads import Comment, Finding, Posted, Remark, Thread, rema
 # off the end of the listing is one no ritual ever sees. gh pages behind it,
 # but `--author` sends it through search, which stops at a thousand: a listing
 # that comes back this long is reported as truncated.
-_LIST = (
-    f"gh pr list --author @me --state open --limit {PULL_LIMIT} "
-    "--json number,title,headRefName,baseRefName,url,updatedAt,labels"
-)
+_FIELDS = "number,title,headRefName,baseRefName,url,updatedAt,labels"
+_LIST = f"gh pr list --author @me --state open --limit {PULL_LIMIT} --json {_FIELDS}"
 
 # One pull request by number, whoever opened it. The listing asks for open ones
 # only; this answers for a closed one too, so the state is read.
-_VIEW = (
-    "gh pr view {number} "
-    "--json number,title,headRefName,baseRefName,url,updatedAt,labels,state"
-)
+_VIEW = f"gh pr view {{number}} --json {_FIELDS},state"
 _OPEN = "OPEN"
 
 # Every page is read; the page size only sets how many calls a board costs.

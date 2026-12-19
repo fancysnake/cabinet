@@ -22,7 +22,8 @@ from cabinet.specs import HEAL_STEPS
 # A tree of its own: the cast checks the branch out and commits on it.
 @ritual("heal.pr", max_steps=HEAL_STEPS, worktree=True)
 def heal_pr(components: HealPr) -> MusterPr:
-    return MusterPr(run=mustered(Run, components), number=components.number)
+    run = mustered(Run, components, *(components.tasks or ()))
+    return MusterPr(run=run, number=components.number)
 
 
 __all__ = ["heal_pr"]
