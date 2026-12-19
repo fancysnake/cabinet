@@ -32,6 +32,7 @@ from cabinet.pacts.healing import (
     Queued,
     Run,
     Surveyed,
+    Sweep,
     Work,
 )
 from cabinet.pacts.project import Project
@@ -573,6 +574,19 @@ def _worst_answer_gate(trial: Trial, bound: int) -> None:
 
 
 class TestWholeCast:
+    # `--tasks` reaches the cast: a branch whose todos are none of the named
+    # tasks is surveyed and left alone.
+    @staticmethod
+    @pytest.mark.usefixtures("here")
+    def test_pr_works_only_the_tasks_it_is_given(trial: Trial) -> None:
+        _taken(trial, behind=True)
+
+        trial.decide.attended = False
+
+        result = trial.cast(heal_pr, HealPr(number=7, tasks=["ci"]))
+
+        assert result.checked == []
+
     @staticmethod
     @pytest.mark.usefixtures("here")
     def test_pr_merges_pushes_and_reviews(trial: Trial) -> None:
@@ -640,7 +654,7 @@ class TestWholeCast:
         trial.shell.replies(when=board(), stdout=_GREEN_BOARD)
         trial.shell.replies(when=THREADS, stdout=_NO_THREADS)
 
-        result = trial.cast(heal_mine, Heal())
+        result = trial.cast(heal_mine, Sweep())
 
         assert result.queued == []
         assert trial.steps == ["muster_mine", "summon", "summon", "handoff"]
@@ -761,7 +775,7 @@ class TestWholeCast:
         fetches(trial)
         trial.shell.replies(when="glab api 'projects/:id/merge_requests?*", stdout="[]")
 
-        result = trial.cast(heal_mine, Heal())
+        result = trial.cast(heal_mine, Sweep())
 
         assert result == Handed()
         assert any(ran.startswith("glab api") for ran in trial.shell.commands)

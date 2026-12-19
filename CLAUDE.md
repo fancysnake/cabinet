@@ -74,6 +74,7 @@ moving modules.
 | `gates/`   | `@step` bodies (`gates/ritual/vekna/{identify,labels}.py`, `heal/` with a module per task) | pacts only            |
 | `inits/`   | `Services` binds concrete adapters, `wire()`                   | everything               |
 | `rituals/` | one facade per ritual: the `@ritual` entrypoint; `steps.py` imports every step module | layers; nothing imports it back |
+| `api.py`   | the public door for other tomes: re-exports only, stable across minor releases | inits, pacts; nothing imports it back |
 | `edges/`   | reserved, empty, excluded from coverage                        | nothing                  |
 
 ### The services seam
@@ -81,7 +82,8 @@ moving modules.
 vekna registers a step when it is decorated and routes by payload class, so
 nothing constructs a step and nothing can inject into one. Every step reaches
 its collaborators through `services()` in `pacts/services.py`: a single slot
-filled once by `bind()`. `rituals/__init__.py` imports `rituals/wiring.py`,
+filled once by `bind()`. `rituals/__init__.py` and `api.py` both import
+`inits/wiring.py`,
 which calls `inits.services.wire()` at import, so the slot is bound before any
 facade body runs, exactly once. Calling `wire()` from a facade is a bug (each
 call discards the previous `Services` caches).

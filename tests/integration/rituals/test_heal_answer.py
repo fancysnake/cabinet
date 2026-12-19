@@ -32,7 +32,7 @@ from cabinet.pacts.heal import (
     StandDown,
     Tend,
 )
-from cabinet.pacts.healing import Heal, Work
+from cabinet.pacts.healing import Heal, Sweep, Work
 from cabinet.pacts.threads import (
     ANSWERED,
     Answer,
@@ -1045,7 +1045,7 @@ class TestWholeCast:
         trial.shell.replies(when=THREADS, stdout=_OPEN)
         trial.decide.attended = False
 
-        result = trial.cast(heal_mine, Heal())
+        result = trial.cast(heal_mine, Sweep())
 
         assert result.queued == []
         assert trial.steps == ["muster_mine", "summon", "summon", "handoff"]

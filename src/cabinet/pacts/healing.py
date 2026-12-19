@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal, Self, TypeAlias, TypeVar, get_args
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
 from cabinet.pacts.budgets import BATCH, Batch, Budgeted
 from cabinet.pacts.components import Components
@@ -44,15 +44,34 @@ class Heal(Components):
     # before the next round fetches what the forge still holds open.
     batch: Batch = BATCH
 
-    # The tasks a cast may work: the ones named, every one where none is, and
-    # none at all for a plan.
+    # The tasks a cast may work, in the order a cast does them: the ones
+    # named, every one where none is, and none at all for a plan.
     def working(self, *tasks: Task) -> list[Task]:
-        return [] if self.plan_only else list(tasks or TASKS)
+        named = tasks or TASKS
+        return [] if self.plan_only else [task for task in TASKS if task in named]
+
+
+# A flag typed at a terminal reaches the model as one string, `merge,ci`; a
+# vigil's `args` and `heal.mine`'s queue hold a list.
+def _split(said: str | list[str]) -> list[str]:
+    if isinstance(said, str):
+        return [name.strip() for name in said.split(",") if name.strip()]
+    return said
+
+
+# What a ritual that may work any task takes. A task ritual takes `Heal`, so
+# vekna refuses `--tasks` on one as it refuses any flag the ritual lacks.
+class Sweep(Heal):
+    # None works every task. An empty list is refused: `plan_only` is the
+    # way to work none.
+    tasks: (
+        Annotated[list[Task], BeforeValidator(_split), Field(min_length=1)] | None
+    ) = None
 
 
 # One pull request, by number, wherever the cwd stands: what `heal.mine`
 # queues for each branch it surveyed work on.
-class HealPr(Heal):
+class HealPr(Sweep):
     number: Annotated[int, Field(ge=1)]
 
 
