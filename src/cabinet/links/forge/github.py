@@ -32,6 +32,14 @@ _LIST = (
     "--json number,title,headRefName,baseRefName,url,updatedAt,labels"
 )
 
+# One pull request by number, whoever opened it. The listing asks for open ones
+# only; this answers for a closed one too, so the state is read.
+_VIEW = (
+    "gh pr view {number} "
+    "--json number,title,headRefName,baseRefName,url,updatedAt,labels,state"
+)
+_OPEN = "OPEN"
+
 # Every page is read; the page size only sets how many calls a board costs.
 # The branch as the ref rather than a sha, so each call asks about the head the
 # branch has at that moment. `filter=latest` is the endpoint's own default,
@@ -123,6 +131,10 @@ class _Pull(BaseModel):
     base: str = Field(alias="baseRefName")
     updated_at: str = Field(alias="updatedAt")
     labels: list[_Label] = []
+
+
+class _Viewed(_Pull):
+    state: str
 
 
 class _Check(BaseModel):
@@ -454,6 +466,21 @@ class GithubForge(ForgeProtocol):
             msg = f"gh returned something unreadable: {error}"
             raise ForgeError(msg) from error
         return PullListing(pulls=found, truncated=len(found) >= PULL_LIMIT)
+
+    @override
+    async def pull(self, number: int) -> PullRequest:
+        seen = await asked(
+            _VIEW.format(number=number), f"gh could not read pull request #{number}"
+        )
+        try:
+            found = _Viewed.model_validate_json(seen)
+        except ValidationError as error:
+            msg = f"gh returned a pull request this could not read: {error}"
+            raise ForgeError(msg) from error
+        if found.state != _OPEN:
+            msg = f"pull request #{number} is not open: {found.state.lower()}"
+            raise ForgeError(msg)
+        return _pull(found)
 
     @override
     async def open_pull(

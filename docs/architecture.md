@@ -11,6 +11,7 @@ links/     adapters: forge/github, forge/gitlab, scm/git, tasks/mise, agent/clau
 gates/     the @ritual and @step bodies, reaching everything through pacts
 inits/     the one place the adapters are chosen and bound
 rituals/   what vekna loads: one facade per ritual; steps.py imports every step module
+api.py     what another tome imports: the services and the models they speak in
 ```
 
 | layer      | may import                                                     |
@@ -22,13 +23,15 @@ rituals/   what vekna loads: one facade per ritual; steps.py imports every step 
 | `gates/`   | pacts only                                                     |
 | `inits/`   | everything                                                     |
 | `rituals/` | the layers; nothing imports it back                            |
+| `api.py`   | inits and pacts; nothing imports it back                       |
 
 ## The services seam
 
 vekna registers a step when it is decorated and routes by payload class, so
 nothing constructs a step and nothing can inject into one. Every step reaches its
 collaborators through `services()` in `pacts/services.py`: a single slot
-filled once by `bind()`. Importing `cabinet.rituals` wires it, exactly once,
+filled once by `bind()`. Importing `cabinet.rituals` or `cabinet.api` wires
+it, exactly once,
 before any facade body runs.
 
 `Services.project(needs)` reads `[cabinet]` through vekna's `config_table`,

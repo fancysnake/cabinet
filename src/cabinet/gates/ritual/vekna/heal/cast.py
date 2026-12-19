@@ -252,7 +252,9 @@ async def summon(run: Summon) -> Handoff | Summon:
     after = run.took(row)
     if isinstance(row, Unsurveyed) or not after.worked(row.todos):
         return after.to(Summon)
-    asked = HealPr(number=pull.number, bound=run.bound, batch=run.batch)
+    asked = HealPr(
+        number=pull.number, bound=run.bound, batch=run.batch, tasks=run.tasks
+    )
     try:
         cast = await enqueue("heal.pr", asked)
     except NoDaemonError as error:

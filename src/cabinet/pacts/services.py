@@ -231,6 +231,8 @@ def bind(bound: ServicesProtocol) -> None:
 
 def services() -> ServicesProtocol:
     if not _BOUND:
-        msg = "no services bound: cast through cabinet.rituals, which wires them"
+        msg = (
+            "no services bound: import cabinet.rituals or cabinet.api, which wire them"
+        )
         raise ServicesUnboundError(msg)
     return _BOUND[0]

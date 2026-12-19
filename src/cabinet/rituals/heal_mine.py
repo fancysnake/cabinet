@@ -1,6 +1,7 @@
 """Evocation: ``heal.mine`` queues a ``heal.pr`` for each pull request with work.
 
     vekna cast heal.mine [--plan-only true] [--bound N] [--batch N]
+        [--tasks merge,ci]
 
 Every open pull request of yours not wearing the wait label, oldest-modified
 first, is surveyed, and this cast works none of them itself: each one with
@@ -18,13 +19,13 @@ from vekna.lexicon import ritual
 
 from cabinet.gates.ritual.vekna.heal.cast import mustered
 from cabinet.pacts.heal import MusterMine
-from cabinet.pacts.healing import Heal
+from cabinet.pacts.healing import Sweep
 from cabinet.rituals.heal_pr import heal_pr
 from cabinet.specs import HEAL_STEPS
 
 
 @ritual("heal.mine", max_steps=HEAL_STEPS)
-def heal_mine(components: Heal) -> MusterMine:
+def heal_mine(components: Sweep) -> MusterMine:
     return mustered(MusterMine, components)
 
 

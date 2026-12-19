@@ -32,6 +32,7 @@ from cabinet.pacts.healing import (
     Queued,
     Run,
     Surveyed,
+    Sweep,
     Work,
 )
 from cabinet.pacts.project import Project
@@ -640,7 +641,7 @@ class TestWholeCast:
         trial.shell.replies(when=board(), stdout=_GREEN_BOARD)
         trial.shell.replies(when=THREADS, stdout=_NO_THREADS)
 
-        result = trial.cast(heal_mine, Heal())
+        result = trial.cast(heal_mine, Sweep())
 
         assert result.queued == []
         assert trial.steps == ["muster_mine", "summon", "summon", "handoff"]
@@ -761,7 +762,7 @@ class TestWholeCast:
         fetches(trial)
         trial.shell.replies(when="glab api 'projects/:id/merge_requests?*", stdout="[]")
 
-        result = trial.cast(heal_mine, Heal())
+        result = trial.cast(heal_mine, Sweep())
 
         assert result == Handed()
         assert any(ran.startswith("glab api") for ran in trial.shell.commands)

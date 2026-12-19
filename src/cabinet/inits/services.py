@@ -1,8 +1,8 @@
 """Where the layers meet: one object holding every service a step reaches.
 
-Bound into the pacts slot by `wire()`, which `cabinet.rituals` calls once as
-it is imported, from `cabinet.rituals.wiring` — the one moment vekna gives a
-tome before any step runs.
+Bound into the pacts slot by `wire()`, which `cabinet.inits.wiring` calls once
+as it is imported: by `cabinet.rituals`, the one moment vekna gives a tome
+before any step runs, or by `cabinet.api`, for another tome.
 """
 
 from functools import cached_property

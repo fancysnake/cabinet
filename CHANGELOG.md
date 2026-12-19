@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+### Added
+
+- `--tasks` on `heal.mine`, `heal.pr` and `heal.this` names the only tasks
+  the cast may work, separated by commas: `--tasks merge,ci`. `heal.mine`
+  passes them to each `heal.pr` it queues, so a vekna vigil with
+  `args = { tasks = ["merge"] }` only merges the base into your open pull
+  requests. `heal.main` and the task rituals refuse the flag.
+
+- `cabinet.api` is the public module for other tomes: `services`, `Project`,
+  `PullRequest`, `Thread`, `Finding`, `Posted`, `ForgeError` and `ScmError`.
+  Its names are stable across minor releases. Importing it binds the services
+  and registers no ritual. See the Public API page of the manual.
+
+- `pull(number)` on both forges returns the open pull request with that
+  number, whoever opened it, and raises `ForgeError` for one that is missing,
+  closed or merged.
+
 ### Changed
 
 - A heal cast whose `--bound` and configured CI jobs do not fit its step
