@@ -51,7 +51,9 @@ class ForgeProtocol(Protocol):
 
     # Every review thread, settled or not: the reader skips the settled ones,
     # and a count of the open ones is what says a branch has work.
-    async def threads(self, number: int) -> list[Thread]: ...
+    # `bots` names the logins whose comments count as an app's, where the
+    # forge does not say so itself.
+    async def threads(self, number: int, bots: Sequence[str]) -> list[Thread]: ...
 
     async def reply(self, number: int, thread: Thread, body: str) -> None: ...
 

@@ -229,7 +229,7 @@ def _check(found: _Status) -> Check:
 
 # A discussion is a review thread when its first note can be resolved; the
 # rest are system notes and plain remarks, which nobody triages.
-def _thread(found: _Discussion, me: int) -> Thread | None:
+def _thread(found: _Discussion, me: int, bots: Sequence[str]) -> Thread | None:
     if not found.notes or not found.notes[0].resolvable:
         return None
     first = found.notes[0]
@@ -245,6 +245,7 @@ def _thread(found: _Discussion, me: int) -> Thread | None:
                 author=note.author.username,
                 body=note.body,
                 mine=note.author.id == me,
+                bot=note.author.username in bots,
             )
             for note in found.notes
         ],
@@ -446,7 +447,7 @@ class GitlabForge(ForgeProtocol):
         )
 
     @override
-    async def threads(self, number: int) -> list[Thread]:
+    async def threads(self, number: int, bots: Sequence[str]) -> list[Thread]:
         me = await _read(
             _USER, _api("user"), "glab could not say who you are", "a user"
         )
@@ -456,7 +457,8 @@ class GitlabForge(ForgeProtocol):
             "glab could not read the discussions",
             "discussions",
         )
-        held = [thread for one in found if (thread := _thread(one, me.id)) is not None]
+        read = (_thread(one, me.id, bots) for one in found)
+        held = [thread for thread in read if thread is not None]
         at = await _read(
             _LOCATED,
             _api(f"projects/:id/merge_requests/{number}"),

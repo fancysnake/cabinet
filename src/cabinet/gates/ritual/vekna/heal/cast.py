@@ -272,7 +272,7 @@ async def _surveyed(project: Project, pull: PullRequest) -> Surveyed | Unsurveye
     forge = services().forge(project)
     try:
         board = await forge.board(pull.branch)
-        threads = await forge.threads(pull.number)
+        threads = await forge.threads(pull.number, project.bots)
         behind = await services().scm(project).behind(pull.base, pull.branch)
     except (ForgeError, ScmError) as error:
         return Unsurveyed(

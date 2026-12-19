@@ -16,7 +16,8 @@ class Comment(BaseModel):
     body: str
     # Written by whoever the forge's client is logged in as.
     mine: bool = False
-    # Written by an app, where the forge says so: GitHub does, GitLab does not.
+    # Written by an app, where the forge says so (GitHub does, GitLab does
+    # not), or by a login `bots` names.
     bot: bool = False
 
 
@@ -71,19 +72,20 @@ class Thread(BaseModel):
     def raised_by(self) -> str:
         return self.comments[0].author if self.comments else ""
 
-    # Whether the ritual resolves it after replying: one you opened, or one
-    # an app or one of `bots` did. A person resolves their own thread, having
-    # read the reply.
-    def closable(self, bots: Sequence[str]) -> bool:
+    # Whether the ritual resolves it after replying: one you opened, or one a
+    # bot did. A person resolves their own thread, having read the reply.
+    @property
+    def closable(self) -> bool:
         if not self.comments:
             return False
         first = self.comments[0]
-        return first.mine or first.bot or first.author in bots
+        return first.mine or first.bot
 
     # Whether `answer` still owes it anything. A thread the ritual leaves
     # open stops waiting once the ritual's reply is its last word.
-    def waits(self, bots: Sequence[str]) -> bool:
-        return not self.resolved and (self.closable(bots) or not self.answered)
+    @property
+    def waits(self) -> bool:
+        return not self.resolved and (self.closable or not self.answered)
 
 
 # One plain comment on the pull request, outside every review thread.
