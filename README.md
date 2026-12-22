@@ -81,9 +81,9 @@ casting one twice is as safe as once.
 
 <!-- --8<-- [start:cast] -->
 ```bash
-vekna cast heal.mine [--plan-only true] [--bound N] [--batch N] [--tasks T,...]
-vekna cast heal.pr --number N [--plan-only true] [--bound N] [--batch N] [--tasks T,...]
-vekna cast heal.this [--plan-only true] [--bound N] [--batch N] [--tasks T,...]
+vekna cast heal.mine [--plan-only true] [--bound N] [--batch N] [--tasks merge,ci]
+vekna cast heal.pr --number N [--plan-only true] [--bound N] [--batch N] [--tasks merge,ci]
+vekna cast heal.this [--plan-only true] [--bound N] [--batch N] [--tasks merge,ci]
 vekna cast heal.main [--plan-only true] [--bound N]
 vekna cast merge [--plan-only true] [--bound N]
 vekna cast ci [--plan-only true] [--bound N]

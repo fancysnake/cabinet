@@ -21,7 +21,8 @@ and this project adheres to [Semantic Versioning].
   returns a `SurfaceProtocol` of project, forge and git, with `ForgeProtocol`,
   `ScmProtocol`, `FORGE_NEEDS`, `Project`, `PullRequest`, `Thread`, `Finding`,
   `Posted`, `ForgeError` and `ScmError`. Its names are stable across minor
-  releases. Importing it binds the services and registers no ritual.
+  releases. Importing it binds the services and registers no ritual. See the
+  Public API page of the manual.
 
 - `pull(number)` on both forges returns the open pull request with that
   number, whoever opened it, and raises `ForgeError` for one that is missing,
@@ -41,7 +42,7 @@ and this project adheres to [Semantic Versioning].
 
 ### Removed
 
-- The result of a heal cast has no `not_reached`.
+- The result of a heal cast has no `not_reached`: it was always empty.
 
 ## [8.2.0] - 2026-11-29
 
