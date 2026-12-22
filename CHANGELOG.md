@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+## [9.0.0] - 2026-12-22
+
 ### Added
 
 - `--tasks` on `heal.mine`, `heal.pr` and `heal.this` names the only tasks
@@ -32,12 +34,15 @@ and this project adheres to [Semantic Versioning].
   budget fails before it touches a branch and names both, where it ended
   without failing and reported the branch as
   `out of steps at this --bound and CI jobs, not reached`. `heal.main` is
-  checked too, and `heal.mine` before it queues a cast. The result of a heal
-  cast has no `not_reached`: it was always empty.
+  checked too, and `heal.mine` before it queues a cast.
 
 - In the result of a heal cast, a row with no pull request has `number: null`
   where it had `0`: the base branch that `heal.main` surveys, and a fix branch
   it never opened.
+
+### Removed
+
+- The result of a heal cast has no `not_reached`: it was always empty.
 
 ## [8.2.0] - 2026-11-29
 
@@ -564,7 +569,8 @@ and this project adheres to [Semantic Versioning].
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
 
 <!-- Versions -->
-[unreleased]: https://github.com/fancysnake/cabinet/compare/v8.2.0...HEAD
+[unreleased]: https://github.com/fancysnake/cabinet/compare/v9.0.0...HEAD
+[9.0.0]: https://github.com/fancysnake/cabinet/compare/v8.2.0...v9.0.0
 [8.2.0]: https://github.com/fancysnake/cabinet/compare/v8.1.0...v8.2.0
 [8.1.0]: https://github.com/fancysnake/cabinet/compare/v8.0.0...v8.1.0
 [8.0.0]: https://github.com/fancysnake/cabinet/compare/v7.3.0...v8.0.0
