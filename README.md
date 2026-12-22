@@ -81,9 +81,9 @@ casting one twice is as safe as once.
 
 <!-- --8<-- [start:cast] -->
 ```bash
-vekna cast heal.mine [--plan-only true] [--bound N] [--batch N]
-vekna cast heal.pr --number N [--plan-only true] [--bound N] [--batch N]
-vekna cast heal.this [--plan-only true] [--bound N] [--batch N]
+vekna cast heal.mine [--plan-only true] [--bound N] [--batch N] [--tasks T,...]
+vekna cast heal.pr --number N [--plan-only true] [--bound N] [--batch N] [--tasks T,...]
+vekna cast heal.this [--plan-only true] [--bound N] [--batch N] [--tasks T,...]
 vekna cast heal.main [--plan-only true] [--bound N]
 vekna cast merge [--plan-only true] [--bound N]
 vekna cast ci [--plan-only true] [--bound N]
@@ -103,6 +103,8 @@ An attended cast asks you about review threads
 and runs its agents in Claude's `auto` permission mode; repairs never wait for
 you. `--batch` is how many issues go on one
 page, or how many open threads one round of answers takes, default 7.
+`--tasks` names the only tasks the cast may work, separated by commas, default
+every task.
 
 ## Install
 
