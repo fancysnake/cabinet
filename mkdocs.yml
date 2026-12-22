@@ -60,4 +60,5 @@ nav:
   - agents.md
   - plugins.md
   - architecture.md
+  - api.md
   - changelog.md

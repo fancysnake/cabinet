@@ -27,10 +27,13 @@ from cabinet.pacts.threads import Comment, Finding, Posted, Remark, Thread, rema
 # off the end of the listing is one no ritual ever sees. gh pages behind it,
 # but `--author` sends it through search, which stops at a thousand: a listing
 # that comes back this long is reported as truncated.
-_LIST = (
-    f"gh pr list --author @me --state open --limit {PULL_LIMIT} "
-    "--json number,title,headRefName,baseRefName,url,updatedAt,labels"
-)
+_FIELDS = "number,title,headRefName,baseRefName,url,updatedAt,labels"
+_LIST = f"gh pr list --author @me --state open --limit {PULL_LIMIT} --json {_FIELDS}"
+
+# One pull request by number, whoever opened it. The listing asks for open ones
+# only; this answers for a closed one too, so the state is read.
+_VIEW = f"gh pr view {{number}} --json {_FIELDS},state"
+_OPEN = "OPEN"
 
 # Every page is read; the page size only sets how many calls a board costs.
 # The branch as the ref rather than a sha, so each call asks about the head the
@@ -123,6 +126,10 @@ class _Pull(BaseModel):
     base: str = Field(alias="baseRefName")
     updated_at: str = Field(alias="updatedAt")
     labels: list[_Label] = []
+
+
+class _Viewed(_Pull):
+    state: str
 
 
 class _Check(BaseModel):
@@ -457,6 +464,21 @@ class GithubForge(ForgeProtocol):
             msg = f"gh returned something unreadable: {error}"
             raise ForgeError(msg) from error
         return PullListing(pulls=found, truncated=len(found) >= PULL_LIMIT)
+
+    @override
+    async def pull(self, number: int) -> PullRequest:
+        seen = await asked(
+            _VIEW.format(number=number), f"gh could not read pull request #{number}"
+        )
+        try:
+            found = _Viewed.model_validate_json(seen)
+        except ValidationError as error:
+            msg = f"gh returned a pull request this could not read: {error}"
+            raise ForgeError(msg) from error
+        if found.state != _OPEN:
+            msg = f"pull request #{number} is not open: {found.state.lower()}"
+            raise ForgeError(msg)
+        return _pull(found)
 
     @override
     async def open_pull(

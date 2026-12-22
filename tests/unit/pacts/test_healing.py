@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from cabinet.pacts.healing import Heal, HealPr
+from cabinet.pacts.healing import TASKS, Heal, HealPr, Sweep
 from cabinet.pacts.issues import Identify
 
 
@@ -24,3 +24,36 @@ class TestIdentify:
     def test_an_unknown_key_is_refused() -> None:
         with pytest.raises(ValidationError):
             Identify.model_validate({"bacth": 5})
+
+
+class TestWorking:
+    @staticmethod
+    def test_no_tasks_named_works_every_task() -> None:
+        assert Heal().working() == list(TASKS)
+
+    @staticmethod
+    def test_the_tasks_are_worked_in_a_casts_order_once_each() -> None:
+        assert Heal().working("ci", "merge", "ci") == ["merge", "ci"]
+
+    @staticmethod
+    def test_a_plan_works_none_of_the_named_tasks() -> None:
+        assert Heal(plan_only=True).working("merge") == []
+
+
+class TestSweep:
+    # A flag typed at a terminal is one string.
+    @staticmethod
+    def test_a_comma_separated_flag_names_the_tasks() -> None:
+        assert Sweep.model_validate({"tasks": "merge, ci"}).tasks == ["merge", "ci"]
+
+    @staticmethod
+    @pytest.mark.parametrize("tasks", [[], "", "merg", 7])
+    def test_no_task_or_an_unknown_one_is_refused(tasks: list[str] | str | int) -> None:
+        with pytest.raises(ValidationError):
+            Sweep.model_validate({"tasks": tasks})
+
+    # What refuses `--tasks` on a task ritual: its components have no such key.
+    @staticmethod
+    def test_a_task_ritual_takes_no_tasks() -> None:
+        with pytest.raises(ValidationError):
+            Heal.model_validate({"tasks": ["ci"]})

@@ -368,6 +368,22 @@ not. The names are fixed, because the `issues` skill names them too.
 | `--number N` | `heal.pr` | the pull request to heal |
 | `--plan-only true` | `heal.*`, `merge`, `ci`, `answer`, `review`, `guide` | survey and print each pull request's todos; change nothing |
 | `--batch N`  | `identify`, `heal.*`, `answer` | how many issues go on one page, or open threads in one round of answers, default 7 |
+| `--tasks merge,ci` | `heal.mine`, `heal.pr`, `heal.this` | the only tasks the cast may work, default every task |
+
+`--tasks` narrows `heal.mine`, `heal.pr` and `heal.this` to the tasks it
+names, separated by commas. The survey still prints every todo; the cast
+works only the named ones, and `heal.mine` passes the same tasks to each
+`heal.pr` it queues. A vekna vigil that only merges the base into your open
+pull requests is then configuration:
+
+```toml
+[vigil.merge]
+every = 3600
+ritual = "cabinet:heal.mine"
+args = { tasks = ["merge"] }
+```
+
+`heal.main` and the task rituals each work a fixed task and refuse `--tasks`.
 
 A flag a repository always wants goes in `.vekna.toml` as one of vekna's
 component defaults, keyed by the ritual's full name. A flag on the command

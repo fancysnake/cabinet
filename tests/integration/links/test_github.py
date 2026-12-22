@@ -19,6 +19,10 @@ _LIST = (
     f"gh pr list --author @me --state open --limit {PULL_LIMIT} "
     "--json number,title,headRefName,baseRefName,url,updatedAt,labels"
 )
+_VIEW = (
+    "gh pr view 7 "
+    "--json number,title,headRefName,baseRefName,url,updatedAt,labels,state"
+)
 _BOARD = (
     "gh api 'repos/{owner}/{repo}/commits/feature/check-runs?per_page=100'"
     " --paginate --slurp"
@@ -147,6 +151,46 @@ class TestPulls:
 
         with pytest.raises(ForgeError, match="unreadable"):
             drive(trial, _FORGE.pulls)
+
+
+class TestPull:
+    @staticmethod
+    def test_an_open_pull_request_is_read_whoever_opened_it(trial: Trial) -> None:
+        trial.shell.replies(when=_VIEW, stdout=json.dumps(_row(7, state="OPEN")))
+
+        assert drive(trial, lambda: _FORGE.pull(7)) == PullRequest(
+            number=7,
+            title="pr 7",
+            url="https://github.com/o/r/pull/7",
+            branch="feature-7",
+            base="main",
+            updated_at="2026-08-01T22:00:00Z",
+        )
+        assert trial.shell.commands == [_VIEW]
+
+    @staticmethod
+    @pytest.mark.parametrize("state", ["CLOSED", "MERGED"])
+    def test_one_that_is_not_open_is_refused(trial: Trial, state: str) -> None:
+        trial.shell.replies(when=_VIEW, stdout=json.dumps(_row(7, state=state)))
+
+        with pytest.raises(ForgeError, match=f"#7 is not open: {state.lower()}"):
+            drive(trial, lambda: _FORGE.pull(7))
+
+    @staticmethod
+    def test_one_the_forge_does_not_have(trial: Trial) -> None:
+        trial.shell.replies(when=_VIEW, exit_code=1, stderr="no pull requests found")
+
+        with pytest.raises(
+            ForgeError, match=r"could not read pull request #7.*no pull"
+        ):
+            drive(trial, lambda: _FORGE.pull(7))
+
+    @staticmethod
+    def test_an_answer_that_will_not_parse(trial: Trial) -> None:
+        trial.shell.replies(when=_VIEW, stdout="{}")
+
+        with pytest.raises(ForgeError, match="a pull request this could not read"):
+            drive(trial, lambda: _FORGE.pull(7))
 
 
 class TestLabels:

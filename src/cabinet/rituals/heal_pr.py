@@ -1,7 +1,7 @@
 """Evocation: ``heal.pr`` heals one pull request, in a worktree of its own.
 
     vekna cast heal.pr --number N [--plan-only true] [--bound N]
-        [--batch N]
+        [--batch N] [--tasks merge,ci]
 
 The open pull request of yours numbered ``--number``, whatever the cwd stands
 on. ``heal.mine`` queues one for each branch it surveys work on, and the daemon
@@ -22,7 +22,8 @@ from cabinet.specs import HEAL_STEPS
 # A tree of its own: the cast checks the branch out and commits on it.
 @ritual("heal.pr", max_steps=HEAL_STEPS, worktree=True)
 def heal_pr(components: HealPr) -> MusterPr:
-    return MusterPr(run=mustered(Run, components), number=components.number)
+    run = mustered(Run, components, *(components.tasks or ()))
+    return MusterPr(run=run, number=components.number)
 
 
 __all__ = ["heal_pr"]

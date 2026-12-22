@@ -158,6 +158,30 @@ source_modules = [
 ]
 forbidden_modules = ["cabinet.rituals"]
 
+# The public door for other tomes: it imports the layers, and nothing in
+# cabinet imports it back.
+[[tool.importlinter.contracts]]
+name = "api"
+type = "forbidden"
+source_modules = [
+    "cabinet.gates",
+    "cabinet.links",
+    "cabinet.inits",
+    "cabinet.mills",
+    "cabinet.pacts",
+    "cabinet.specs",
+    "cabinet.edges",
+    "cabinet.rituals",
+]
+forbidden_modules = ["cabinet.api"]
+
+# Importing the door registers no ritual and no step.
+[[tool.importlinter.contracts]]
+name = "api-takes-no-ritual"
+type = "forbidden"
+source_modules = ["cabinet.api"]
+forbidden_modules = ["cabinet.rituals", "cabinet.gates"]
+
 [[tool.importlinter.contracts]]
 name = "inside-gates"
 type = "independence"

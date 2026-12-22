@@ -177,7 +177,18 @@ class ReportProtocol(Protocol):
     ) -> str: ...
 
 
-class ServicesProtocol(Protocol):
+# What another tome reaches through `cabinet.api`: the repository's config, its
+# forge and its git, and nothing of cabinet's own machinery.
+class SurfaceProtocol(Protocol):
+    # What the repository standing at the cwd says about itself.
+    def project(self, needs: frozenset[str]) -> Project: ...
+
+    def forge(self, project: Project) -> ForgeProtocol: ...
+
+    def scm(self, project: Project) -> ScmProtocol: ...
+
+
+class ServicesProtocol(SurfaceProtocol, Protocol):
     @property
     def pulls(self) -> PullsProtocol: ...
 
@@ -205,13 +216,6 @@ class ServicesProtocol(Protocol):
     @property
     def report(self) -> ReportProtocol: ...
 
-    # What the repository standing at the cwd says about itself.
-    def project(self, needs: frozenset[str]) -> Project: ...
-
-    def forge(self, project: Project) -> ForgeProtocol: ...
-
-    def scm(self, project: Project) -> ScmProtocol: ...
-
     def tasks(self, project: Project) -> TasksProtocol: ...
 
     # `attended` says somebody is at the terminal to be asked.
@@ -231,6 +235,8 @@ def bind(bound: ServicesProtocol) -> None:
 
 def services() -> ServicesProtocol:
     if not _BOUND:
-        msg = "no services bound: cast through cabinet.rituals, which wires them"
+        msg = (
+            "no services bound: import cabinet.rituals or cabinet.api, which wire them"
+        )
         raise ServicesUnboundError(msg)
     return _BOUND[0]

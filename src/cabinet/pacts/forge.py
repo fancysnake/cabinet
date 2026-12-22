@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
     from cabinet.pacts.issues import Issues, Opened
     from cabinet.pacts.project import LabelSpec
-    from cabinet.pacts.pulls import Board, Check, PullListing
+    from cabinet.pacts.pulls import Board, Check, PullListing, PullRequest
     from cabinet.pacts.threads import Finding, Posted, Thread
 
 
@@ -30,6 +30,10 @@ class ForgeLimitedError(RitualError):
 class ForgeProtocol(Protocol):
     # Every open pull request of yours, as the forge lists them.
     async def pulls(self) -> PullListing: ...
+
+    # The open pull request numbered `number`, whoever opened it. Raises for
+    # one that is missing, closed or merged.
+    async def pull(self, number: int) -> PullRequest: ...
 
     # Open a pull request for `branch` against `base`, both as the forge has
     # them.

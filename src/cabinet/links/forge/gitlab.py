@@ -28,6 +28,9 @@ _LIST = f"projects/:id/merge_requests?scope=created_by_me&state=opened&per_page=
 # The pages that hold `PULL_LIMIT` merge requests.
 _PULL_PAGES = PULL_LIMIT // _PAGE
 
+# The state of a merge request that is neither closed, merged nor locked.
+_OPENED = "opened"
+
 _PASSED = "success"
 # Still on its way, as opposed to finished badly.
 _PENDING = ("pending", "running", "created", "waiting_for_resource", "preparing")
@@ -52,6 +55,10 @@ class _MergeRequest(BaseModel):
     target_branch: str
     updated_at: str
     labels: list[str] = []
+
+
+class _Viewed(_MergeRequest):
+    state: str
 
 
 class _DiffRefs(BaseModel):
@@ -131,6 +138,7 @@ class _Listed(BaseModel):
 _LISTED: TypeAdapter[list[_Listed]] = TypeAdapter(list[_Listed])
 _LINKED: TypeAdapter[list[_Linked]] = TypeAdapter(list[_Linked])
 _MERGE_REQUEST: TypeAdapter[_MergeRequest] = TypeAdapter(_MergeRequest)
+_VIEWED: TypeAdapter[_Viewed] = TypeAdapter(_Viewed)
 _ANCHORED: TypeAdapter[_Anchored] = TypeAdapter(_Anchored)
 _LOCATED: TypeAdapter[_Located] = TypeAdapter(_Located)
 _ISSUE: TypeAdapter[_Issue] = TypeAdapter(_Issue)
@@ -383,6 +391,19 @@ class GitlabForge(ForgeProtocol):
             pulls=[_pull(found) for found in listed],
             truncated=len(listed) >= PULL_LIMIT,
         )
+
+    @override
+    async def pull(self, number: int) -> PullRequest:
+        found = await _read(
+            _VIEWED,
+            _api(f"projects/:id/merge_requests/{number}"),
+            f"glab could not read merge request !{number}",
+            "a merge request",
+        )
+        if found.state != _OPENED:
+            msg = f"merge request !{number} is not open: {found.state}"
+            raise ForgeError(msg)
+        return _pull(found)
 
     @override
     async def open_pull(

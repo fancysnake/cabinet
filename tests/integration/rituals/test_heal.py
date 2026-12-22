@@ -31,12 +31,13 @@ from cabinet.pacts.heal import (
     Tend,
 )
 from cabinet.pacts.healing import (
+    TASKS,
     Handed,
-    Heal,
     HealPr,
     Queued,
     Run,
     Surveyed,
+    Sweep,
     Unsurveyed,
     Work,
 )
@@ -553,6 +554,7 @@ class TestSummon:
         assert trial.walk(summon, run) == run.to(Handoff)
 
     # Nothing is spoken for: the branch's steps are its own cast's to spend.
+    # The queued cast works the tasks this one may work.
     @staticmethod
     def test_a_branch_with_work_is_queued_as_a_cast_of_its_own(
         trial: Trial, pull: PullRequest, project: Project
@@ -560,12 +562,21 @@ class TestSummon:
         trial.shell.replies(when=board(), stdout=_RED)
         trial.shell.replies(when=THREADS, stdout=_NONE)
         trial.shell.replies(when=_BEHIND, exit_code=1)
-        run = Summon(attended=True, project=project, bound=2, batch=4, queue=[pull])
+        run = Summon(
+            attended=True,
+            project=project,
+            bound=2,
+            batch=4,
+            tasks=["merge", "ci"],
+            queue=[pull],
+        )
 
         assert trial.walk(summon, run) == run.took(_QUEUED).summoned(_cast(pull))
         [queued] = trial.queue.enqueued
         assert queued.ritual == "heal.pr"
-        assert queued.components == HealPr(number=7, bound=2, batch=4)
+        assert queued.components == HealPr(
+            number=7, bound=2, batch=4, tasks=["merge", "ci"]
+        )
 
     @staticmethod
     @pytest.mark.usefixtures("holds_base")
@@ -632,11 +643,11 @@ class TestWholeCast:
         trial.shell.replies(when=THREADS, stdout=_NONE)
         trial.shell.replies(when="slug=*gh api graphql*-F number=8", stdout=_NONE)
 
-        result = trial.cast(heal_mine, Heal(bound=2))
+        result = trial.cast(heal_mine, Sweep(bound=2))
 
         [queued] = result.queued
         assert [one.components for one in trial.queue.enqueued] == [
-            HealPr(number=7, bound=2)
+            HealPr(number=7, bound=2, tasks=list(TASKS))
         ]
         assert trial.steps == ["muster_mine", "summon", "summon", "summon", "handoff"]
         assert trial.shell.commands.count(_FETCH) == 1
@@ -653,7 +664,7 @@ class TestWholeCast:
         trial.shell.replies(when=board(), stdout=_GREEN)
         trial.shell.replies(when=THREADS, stdout=_NONE)
 
-        result = trial.cast(heal_mine, Heal(plan_only=True))
+        result = trial.cast(heal_mine, Sweep(plan_only=True))
 
         assert result == Handed(
             surveyed=[
@@ -682,11 +693,42 @@ class TestWholeCast:
         trial.shell.replies(when=board(), stdout=_GREEN)
         trial.shell.replies(when=THREADS, stdout=_NONE)
 
-        result = trial.cast(heal_this, Heal(plan_only=True))
+        result = trial.cast(heal_this, Sweep(plan_only=True))
 
         assert [one.number for one in result.surveyed] == [7]
         assert trial.steps == ["muster_this", "survey", "survey", "chart"]
         assert trial.deltas == ["#7 feature: review"]
+
+    # `--tasks` reaches the cast: a branch whose todos are none of the named
+    # tasks is surveyed and left alone.
+    @staticmethod
+    @pytest.mark.usefixtures("here", "holds_base")
+    def test_this_works_only_the_tasks_it_is_given(trial: Trial) -> None:
+        _preflight(trial)
+        trial.shell.replies(when=LIST, stdout=listing(row(8), row()))
+        trial.shell.replies(when=HERE, stdout="feature\n")
+        trial.shell.replies(when=board(), stdout=_GREEN)
+        trial.shell.replies(when=THREADS, stdout=_NONE)
+
+        result = trial.cast(heal_this, Sweep(tasks=["ci"]))
+
+        assert result.checked == []
+        assert trial.steps == ["muster_this", "survey", "survey", "chart"]
+
+    @staticmethod
+    @pytest.mark.usefixtures("here")
+    def test_mine_queues_casts_that_work_the_tasks_it_is_given(trial: Trial) -> None:
+        _preflight(trial)
+        trial.shell.replies(when=_BEHIND, exit_code=1)
+        trial.shell.replies(when=LIST, stdout=listing(row()))
+        trial.shell.replies(when=board(), stdout=_GREEN)
+        trial.shell.replies(when=THREADS, stdout=_NONE)
+
+        trial.cast(heal_mine, Sweep(tasks=["merge", "ci"]))
+
+        assert [one.components for one in trial.queue.enqueued] == [
+            HealPr(number=7, tasks=["merge", "ci"])
+        ]
 
 
 # The pull request as the forge lists it once the review has labelled it.

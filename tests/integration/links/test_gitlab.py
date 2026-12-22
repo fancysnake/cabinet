@@ -191,6 +191,43 @@ class TestPulls:
             drive(trial, _FORGE.pulls)
 
 
+class TestPull:
+    @staticmethod
+    def test_an_open_merge_request_is_read_whoever_opened_it(trial: Trial) -> None:
+        trial.shell.replies(when=_MR, stdout=json.dumps(_mr(7, state="opened")))
+
+        assert drive(trial, lambda: _FORGE.pull(7)) == PullRequest(
+            number=7,
+            title="mr 7",
+            url="https://gitlab.example/o/r/-/merge_requests/7",
+            branch="feature-7",
+            base="main",
+            updated_at="2026-08-01T22:00:00Z",
+        )
+
+    @staticmethod
+    @pytest.mark.parametrize("state", ["closed", "merged", "locked"])
+    def test_one_that_is_not_open_is_refused(trial: Trial, state: str) -> None:
+        trial.shell.replies(when=_MR, stdout=json.dumps(_mr(7, state=state)))
+
+        with pytest.raises(ForgeError, match=f"!7 is not open: {state}"):
+            drive(trial, lambda: _FORGE.pull(7))
+
+    @staticmethod
+    def test_one_the_forge_does_not_have(trial: Trial) -> None:
+        trial.shell.replies(when=_MR, exit_code=1, stderr="404 Not Found")
+
+        with pytest.raises(ForgeError, match=r"could not read merge request !7.*404"):
+            drive(trial, lambda: _FORGE.pull(7))
+
+    @staticmethod
+    def test_an_answer_that_will_not_parse(trial: Trial) -> None:
+        trial.shell.replies(when=_MR, stdout="{}")
+
+        with pytest.raises(ForgeError, match="a merge request this could not read"):
+            drive(trial, lambda: _FORGE.pull(7))
+
+
 class TestLabels:
     @staticmethod
     def test_read_off_the_merge_request(trial: Trial) -> None:
