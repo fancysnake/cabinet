@@ -93,6 +93,8 @@ has the two commands that add it and install a skill, and what each one does.
   skill, and the remote.
 - [Agents](agents.md) — what an agent may and may not do during a cast. Worth
   reading before the first unattended one.
+- [Sandbox](sandbox.md) — the paths, hosts and forge token a cast needs, with
+  an example profile.
 - [Plugins](plugins.md) — the skills, what triggers each, and what it needs.
 - [Architecture](architecture.md) — the layout, for anyone sending a patch.
 - [Changelog](changelog.md) — what each release changed.

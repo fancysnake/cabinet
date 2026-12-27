@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+### Added
+
+- The Sandbox page of the manual lists what the sandbox of a cast must allow
+  and deny: the paths a cast writes, the files that stay read-only or
+  unreadable, and the hosts it reaches. It names the permissions of the forge
+  token, asks for a protected base branch, and gives an example fence profile.
+
 ## [9.0.0] - 2026-12-22
 
 ### Added

@@ -58,6 +58,7 @@ nav:
   - rituals.md
   - configuration.md
   - agents.md
+  - sandbox.md
   - plugins.md
   - architecture.md
   - api.md
