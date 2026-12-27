@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from cabinet.pacts.issues import Identifying, Issue, Issues, Listing
     from cabinet.pacts.project import Project
     from cabinet.pacts.pulls import Board, PullRequest
-    from cabinet.pacts.repairs import Attempt, Reading, Ruling, Weak
+    from cabinet.pacts.repairs import Attempt, Failing, Reading, Ruling, Weak
     from cabinet.pacts.scm import ScmProtocol
     from cabinet.pacts.tasks import Ran, TasksProtocol
     from cabinet.pacts.threads import Answer, Finding, Thread, Told, TriageItem
@@ -129,9 +129,10 @@ class RepairsProtocol(Protocol):
     # more attempt with the asking already written.
     def ruling(self, attempt: Attempt) -> Ruling: ...
 
-    # What the judge's reading comes to: every test holds, the budget is gone
-    # with a weak one left, or the weak ones go back to be rewritten.
-    def judged(self, reading: Reading) -> Ruling: ...
+    # What the judge's reading comes to: the budget is gone with a weak test
+    # left, or the weak ones go back to be rewritten. Nothing where every test
+    # holds.
+    def judged(self, reading: Reading) -> Failing | None: ...
 
 
 class SizesProtocol(Protocol):

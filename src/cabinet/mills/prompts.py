@@ -19,7 +19,7 @@ from cabinet.pacts.agent import (
 )
 from cabinet.pacts.issues import EPIC, ISSUE_LABELS, KINDS, SIZES, Issue
 from cabinet.pacts.project import Project
-from cabinet.pacts.repairs import Weak
+from cabinet.pacts.repairs import Weak, listed
 from cabinet.pacts.services import PromptsProtocol
 from cabinet.pacts.threads import Answer, Thread, Told
 
@@ -376,7 +376,7 @@ class Prompts(PromptsProtocol):
     def rewrite_tests(self, project: Project, weak: list[Weak]) -> Prompt:
         return _prompt(
             f"{_REWRITE}\n{_may_not_run(project, _GATE_NEXT)}\nThe tests:\n\n",
-            "\n".join(f"- {test.test}: {test.why}" for test in weak),
+            listed(weak),
         )
 
     # Concatenated for the reason `fix_gates` is: a log is full of braces.

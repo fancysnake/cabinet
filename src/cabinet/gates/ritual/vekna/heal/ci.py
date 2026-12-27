@@ -14,12 +14,10 @@ passes here. A branch whose merge was committed leaves ci for the next cast:
 the push starts a run of its own.
 """
 
-from typing import TypeVar
-
 from vekna.lexicon import step
 
 from cabinet.gates.ritual.vekna.heal.agents import agent_for, asked, session
-from cabinet.gates.ritual.vekna.heal.repair import gave_up, repaired
+from cabinet.gates.ritual.vekna.heal.repair import acted_on, repaired
 from cabinet.pacts.agent import Fallen, Misread
 from cabinet.pacts.forge import ForgeError
 from cabinet.pacts.heal import (
@@ -35,14 +33,10 @@ from cabinet.pacts.heal import (
     StandDown,
     Tend,
 )
-from cabinet.pacts.healing import AnyBranch, Work
-from cabinet.pacts.project import CiJob
-from cabinet.pacts.repairs import Fixed, Judged, Reading, Stalled
+from cabinet.pacts.healing import Work
+from cabinet.pacts.repairs import Judged, Reading
 from cabinet.pacts.scm import ScmError
 from cabinet.pacts.services import services
-
-_WorkT = TypeVar("_WorkT", bound=Work)
-_NextT = TypeVar("_NextT", bound=AnyBranch)
 
 
 # A job loop's name for the check in hand: the budget it spends, and the
@@ -116,21 +110,12 @@ async def mend_job(work: MendJob) -> PickJob | JobGate | LandJob | Chart:
     return work.to(JobGate) if gate else work.to(LandJob)
 
 
-# A job's repair loop. Standing down ends the ci task, so the checks still
-# behind the one in hand are named rather than carried off unread.
-async def _mended(
-    work: _WorkT, against: CiJob, *, name: str, then: type[_NextT]
-) -> _NextT | _WorkT | StandDown | Chart:
-    went = await repaired(work, against, name=name, then=then)
-    return went.leaving_red() if isinstance(went, StandDown) else went
-
-
 # The job's gate, repaired until it is green: the merge's loop, run against
 # the job's own commands.
 @step
 async def job_gate(work: JobGate) -> JobGate | LandJob | StandDown | Chart:
     name = _loop(work, job_gate.name)
-    return await _mended(work, work.in_hand.job, name=name, then=LandJob)
+    return await repaired(work, work.in_hand.job, name=name, then=LandJob)
 
 
 # Close the coverage gap, repairing a red suite like any other gate. The first
@@ -141,10 +126,11 @@ async def close_gap(work: CloseGap) -> CloseGap | JudgeTests | StandDown | Chart
     # Anything but the full measurement is a reason to spend the full
     # measurement, not a branch that is covered.
     name = _loop(work, close_gap.name)
-    went = await _mended(work, work.in_hand.job, name=name, then=JudgeTests)
     # Green hands a loop its budget back, and this loop is not done: the judge
     # may send the tests back, and that round is paid from what bought them.
-    return went.but(budgets=work.budgets) if isinstance(went, JudgeTests) else went
+    return await repaired(
+        work, work.in_hand.job, name=name, then=JudgeTests, keeping=True
+    )
 
 
 # The number is whole, which says the lines ran and nothing of what was
@@ -170,7 +156,7 @@ async def judge_tests(work: JudgeTests) -> CloseGap | LandJob | StandDown | Char
         return work.abandoned(read.reason).to(Chart)
     if isinstance(read, Misread):
         unread = f"the tests for the coverage gap were not judged: {read.reason}"
-        return work.noting(unread).cleared(name).to(LandJob)
+        return work.noting(unread).to(LandJob)
     return await _ruled(work, read, name=name)
 
 
@@ -187,17 +173,12 @@ async def _ruled(
             fast=work.in_hand.job.fast,
             spent=work.spent(name),
             bound=work.run.bound,
-            seen=work.run.seen,
         )
     )
-    if isinstance(ruling, Fixed):
-        return work.cleared(name).to(LandJob)
-    if isinstance(ruling, Stalled):
-        return gave_up(work, ruling.reason, ruling.seen).to(StandDown).leaving_red()
-    escalated = services().sizes.escalates(red=len(work.red), spent=work.spent(name))
-    if fallen := await asked(work, ruling.asking, key=name, escalated=escalated):
-        return work.abandoned(fallen.reason).to(Chart)
-    return work.but(gate=ruling.next_gate).charged(name).to(CloseGap)
+    if ruling is None:
+        return work.to(LandJob)
+    went = await acted_on(work, ruling, name=name)
+    return went.to(CloseGap) if isinstance(went, JudgeTests) else went
 
 
 # Each job's fix is a commit of its own. A fix that changed nothing is no

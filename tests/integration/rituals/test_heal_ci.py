@@ -4,7 +4,7 @@ import json
 
 from vekna.trial import Trial
 
-from cabinet.gates.ritual.vekna.heal.branch import tend
+from cabinet.gates.ritual.vekna.heal.branch import stand_down, tend
 from cabinet.gates.ritual.vekna.heal.ci import (
     close_gap,
     job_gate,
@@ -305,20 +305,23 @@ class TestJobGate:
 
         assert trial.walk(job_gate, spent.to(JobGate)) == spent.stopped_by(
             "`mise run test` is still red:\n1 failed"
-        ).but(run=spent.run.but(seen=["1 failed"])).leaving_red().to(StandDown)
+        ).but(run=spent.run.but(seen=["1 failed"])).to(StandDown)
 
     @staticmethod
     def test_a_stand_down_names_the_checks_left_behind(
         trial: Trial, work: Work
     ) -> None:
         trial.shell.replies(when=_GATE, exit_code=1, stdout="1 failed")
+        trial.shell.replies(when="if git rev-parse*", stdout="stashed\n")
         spent = _on(work, _SUITE, _LINT, _PATCH).but(budgets={_SUITE_LOOP: 3})
 
         stood = trial.walk(job_gate, spent.to(JobGate))
-
         assert isinstance(stood, StandDown)
-        assert not stood.red
-        assert stood.note == "left red behind it: lint, codecov/patch"
+        tended = trial.walk(stand_down, stood)
+
+        assert isinstance(tended, Tend)
+        assert not tended.red
+        assert "left red behind it: lint, codecov/patch" in tended.note
 
 
 class TestCloseGap:
@@ -366,15 +369,11 @@ class TestJudgeTests:
         assert not trial.coding.calls
 
     @staticmethod
-    def test_tests_that_hold_land_and_hand_the_budget_back(
-        trial: Trial, work: Work
-    ) -> None:
+    def test_tests_that_hold_land(trial: Trial, work: Work) -> None:
         trial.coding.replies(Judged(weak=[]))
         bought = _on(work, _PATCH).but(budgets={_PATCH_LOOP: 1})
 
-        assert trial.walk(judge_tests, bought.to(JudgeTests)) == bought.cleared(
-            _PATCH_LOOP
-        ).to(LandJob)
+        assert trial.walk(judge_tests, bought.to(JudgeTests)) == bought.to(LandJob)
         assert trial.coding.calls[0].focus_options.skills == ["heal:judge-tests"]
 
     @staticmethod
@@ -399,7 +398,7 @@ class TestJudgeTests:
 
         assert trial.walk(judge_tests, spent.to(JudgeTests)) == spent.stopped_by(
             _PROVE_NOTHING
-        ).leaving_red().to(StandDown)
+        ).to(StandDown)
 
     # The judge and the writer never share a session.
     @staticmethod
@@ -430,7 +429,6 @@ class TestJudgeTests:
         assert landed.note.startswith(
             "the tests for the coverage gap were not judged: the agent did not answer"
         )
-        assert not landed.budgets
 
     @staticmethod
     def test_a_judge_that_dies_ends_the_cast(trial: Trial, work: Work) -> None:

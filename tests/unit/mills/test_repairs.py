@@ -187,14 +187,13 @@ def _reading(*weak: Weak, spent: int = 1) -> Reading:
         fast=_PROJECT.fast_coverage,
         spent=spent,
         bound=_BOUND,
-        seen=["1 failed"],
     )
 
 
 class TestJudged:
     @staticmethod
-    def test_tests_that_hold_are_green() -> None:
-        assert _REPAIRS.judged(_reading()) == Fixed(whole=True)
+    def test_tests_that_hold_leave_nothing_to_do() -> None:
+        assert _REPAIRS.judged(_reading()) is None
 
     @staticmethod
     def test_a_weak_test_buys_a_rewrite_and_the_fast_measurement() -> None:
@@ -212,6 +211,5 @@ class TestJudged:
             reason=(
                 "the tests written for the coverage gap prove nothing:\n"
                 "- tests/test_a.py::test_runs: asserts nothing"
-            ),
-            seen=["1 failed"],
+            )
         )

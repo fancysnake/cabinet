@@ -18,7 +18,7 @@ from cabinet.gates.ritual.vekna.heal.agents import asked
 from cabinet.pacts.heal import Chart, StandDown
 from cabinet.pacts.healing import AnyBranch, Work
 from cabinet.pacts.project import CiJob
-from cabinet.pacts.repairs import Attempt, Fixed, Stalled
+from cabinet.pacts.repairs import Attempt, Failing, Fixed, Stalled
 from cabinet.pacts.services import services
 
 _WorkT = TypeVar("_WorkT", bound=Work)
@@ -28,8 +28,25 @@ _NextT = TypeVar("_NextT", bound=AnyBranch)
 # A branch this cast has stopped paying for, carrying whatever the round
 # learned into the cast's memory: the next branch broken the same way stands
 # down without spending a budget of its own.
-def gave_up(work: Work, reason: str, seen: list[str]) -> Work:
-    return work.stopped_by(reason).but(run=work.run.but(seen=seen))
+def _gave_up(work: Work, ruling: Stalled) -> Work:
+    stopped = work.stopped_by(ruling.reason)
+    if ruling.seen is None:
+        return stopped
+    return stopped.but(run=work.run.but(seen=ruling.seen))
+
+
+# What a round that did not come out green does to the branch, for every loop
+# that has one: given up on, or the agent asked again, on the loop's budget
+# `name`. The branch comes back charged where it asked, and the loop routes it.
+async def acted_on(
+    work: _WorkT, ruling: Failing, *, name: str
+) -> _WorkT | StandDown | Chart:
+    if isinstance(ruling, Stalled):
+        return _gave_up(work, ruling).to(StandDown)
+    escalated = services().sizes.escalates(red=len(work.red), spent=work.spent(name))
+    if fallen := await asked(work, ruling.asking, key=name, escalated=escalated):
+        return work.abandoned(fallen.reason).to(Chart)
+    return work.but(gate=ruling.next_gate).charged(name)
 
 
 # One round of a repair loop, shared by every loop that runs a gate, against
@@ -37,9 +54,15 @@ def gave_up(work: Work, reason: str, seen: list[str]) -> Work:
 # charged and pointed at what to run next, or green and sent on to `then`, or
 # given up on. `work.gate` is the task that broke last time round, where the
 # runner named one: an agent working on one linter is judged by that linter,
-# not by the whole chain in front of it.
+# not by the whole chain in front of it. Going green clears the loop's budget
+# unless the caller, which is not done with it, keeps it.
 async def repaired(
-    work: _WorkT, against: CiJob, *, name: str, then: type[_NextT]
+    work: _WorkT,
+    against: CiJob,
+    *,
+    name: str,
+    then: type[_NextT],
+    keeping: bool = False,
 ) -> _NextT | _WorkT | StandDown | Chart:
     project = work.run.project
     gate = work.gate or against.gate
@@ -62,10 +85,6 @@ async def repaired(
         # reason to spend the gate. The whole chain runs once more.
         if not ruling.whole:
             return work.but(gate="")
-        return work.but(gate="").cleared(name).to(then)
-    if isinstance(ruling, Stalled):
-        return gave_up(work, ruling.reason, ruling.seen).to(StandDown)
-    escalated = services().sizes.escalates(red=len(work.red), spent=work.spent(name))
-    if fallen := await asked(work, ruling.asking, key=name, escalated=escalated):
-        return work.abandoned(fallen.reason).to(Chart)
-    return work.but(gate=ruling.next_gate).charged(name)
+        green = work.but(gate="")
+        return (green if keeping else green.cleared(name)).to(then)
+    return await acted_on(work, ruling, name=name)

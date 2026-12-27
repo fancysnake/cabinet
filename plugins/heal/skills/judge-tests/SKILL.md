@@ -28,7 +28,8 @@ line were wrong. Judge each test by that second question.
 - it asserts on a value the test wrote, not one the covered lines produced
 - it asserts so loosely that a wrong result passes: `is not None`, a type,
   a length
-- it catches the error the covered lines would raise
+- it catches and swallows the error the covered lines raise, instead of
+  asserting that it was raised
 
 ## What does not make a test weak
 
