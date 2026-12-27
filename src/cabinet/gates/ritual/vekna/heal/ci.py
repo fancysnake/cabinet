@@ -5,7 +5,8 @@ this head, it runs again, and the task ends there for the next cast to read.
 Otherwise an agent reads the job's log and fixes it; a job with a ``gate``
 then goes round the repair loop against it, ``fast`` between rounds, and one
 without is committed as the agent left it. A ``covering`` job's gap is
-measured here and covered with tests. Each job's fix is a commit of its own,
+measured here and covered with tests, and an agent that did not write those
+tests judges them before they are committed. Each job's fix is a commit of its own,
 and a job gets one check fixed per cast however many of its matrix entries are
 red. A job that stands the branch down ends the task, and the checks behind it
 are named. A fix that changes nothing leaves its job red, and the row says it
@@ -13,17 +14,17 @@ passes here. A branch whose merge was committed leaves ci for the next cast:
 the push starts a run of its own.
 """
 
-from typing import TypeVar
-
 from vekna.lexicon import step
 
-from cabinet.gates.ritual.vekna.heal.agents import asked
-from cabinet.gates.ritual.vekna.heal.repair import repaired
+from cabinet.gates.ritual.vekna.heal.agents import agent_for, asked, session
+from cabinet.gates.ritual.vekna.heal.repair import acted_on, repaired
+from cabinet.pacts.agent import Fallen, Misread
 from cabinet.pacts.forge import ForgeError
 from cabinet.pacts.heal import (
     Chart,
     CloseGap,
     JobGate,
+    JudgeTests,
     LandJob,
     MendJob,
     PickJob,
@@ -33,11 +34,9 @@ from cabinet.pacts.heal import (
     Tend,
 )
 from cabinet.pacts.healing import Work
-from cabinet.pacts.project import CiJob
+from cabinet.pacts.repairs import Judged, Reading
 from cabinet.pacts.scm import ScmError
 from cabinet.pacts.services import services
-
-_WorkT = TypeVar("_WorkT", bound=Work)
 
 
 # A job loop's name for the check in hand: the budget it spends, and the
@@ -111,30 +110,75 @@ async def mend_job(work: MendJob) -> PickJob | JobGate | LandJob | Chart:
     return work.to(JobGate) if gate else work.to(LandJob)
 
 
-# A job's repair loop. Standing down ends the ci task, so the checks still
-# behind the one in hand are named rather than carried off unread.
-async def _mended(
-    work: _WorkT, against: CiJob, *, name: str
-) -> LandJob | _WorkT | StandDown | Chart:
-    went = await repaired(work, against, name=name, then=LandJob)
-    return went.leaving_red() if isinstance(went, StandDown) else went
-
-
 # The job's gate, repaired until it is green: the merge's loop, run against
 # the job's own commands.
 @step
 async def job_gate(work: JobGate) -> JobGate | LandJob | StandDown | Chart:
-    return await _mended(work, work.in_hand.job, name=_loop(work, job_gate.name))
+    name = _loop(work, job_gate.name)
+    return await repaired(work, work.in_hand.job, name=name, then=LandJob)
 
 
 # Close the coverage gap, repairing a red suite like any other gate. The first
 # measurement is the whole one, because it decides whether there is a gap at
 # all; a repair round re-runs the fast one, or the single task that broke.
 @step
-async def close_gap(work: CloseGap) -> CloseGap | LandJob | StandDown | Chart:
+async def close_gap(work: CloseGap) -> CloseGap | JudgeTests | StandDown | Chart:
     # Anything but the full measurement is a reason to spend the full
     # measurement, not a branch that is covered.
-    return await _mended(work, work.in_hand.job, name=_loop(work, close_gap.name))
+    name = _loop(work, close_gap.name)
+    # Green hands a loop its budget back, and this loop is not done: the judge
+    # may send the tests back, and that round is paid from what bought them.
+    return await repaired(
+        work, work.in_hand.job, name=name, then=JudgeTests, keeping=True
+    )
+
+
+# The number is whole, which says the lines ran and nothing of what was
+# asserted about them. So the tests are read by an agent that did not write
+# them, in a session of its own, before they are committed. A test it fails
+# goes back to its writer on the coverage loop's budget, and is measured and
+# judged again. A loop that paid for no attempt bought no test, and is not
+# judged. A judge that answers in the wrong shape has judged nothing: the
+# tests are committed, and the row says so.
+@step
+async def judge_tests(work: JudgeTests) -> CloseGap | LandJob | StandDown | Chart:
+    name = _loop(work, close_gap.name)
+    if not work.spent(name):
+        return work.to(LandJob)
+    project = work.run.project
+    read = await agent_for(work).ask_for(
+        services().prompts.judge_tests(project),
+        output=Judged,
+        job="review",
+        key=session(work, _loop(work, judge_tests.name)),
+    )
+    if isinstance(read, Fallen):
+        return work.abandoned(read.reason).to(Chart)
+    if isinstance(read, Misread):
+        unread = f"the tests for the coverage gap were not judged: {read.reason}"
+        return work.noting(unread).to(LandJob)
+    return await _ruled(work, read, name=name)
+
+
+# What the judge's reading comes to for the branch: its tests landed, the
+# branch stood down with the weak ones named, or the writer asked again in the
+# session that wrote them.
+async def _ruled(
+    work: JudgeTests, read: Judged, *, name: str
+) -> CloseGap | LandJob | StandDown | Chart:
+    ruling = services().repairs.judged(
+        Reading(
+            project=work.run.project,
+            weak=read.weak,
+            fast=work.in_hand.job.fast,
+            spent=work.spent(name),
+            bound=work.run.bound,
+        )
+    )
+    if ruling is None:
+        return work.to(LandJob)
+    went = await acted_on(work, ruling, name=name)
+    return went.to(CloseGap) if isinstance(went, JudgeTests) else went
 
 
 # Each job's fix is a commit of its own. A fix that changed nothing is no

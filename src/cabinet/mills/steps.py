@@ -34,9 +34,11 @@ def _attempts(bound: int) -> int:
 
 
 # `ci` per red job: `pick_job`, `mend_job`, a gate's loop, and `land_job` or
-# `stand_down`. Then the `pick_job` that finds none left.
-def _jobs(bound: int, jobs: int) -> int:
-    return jobs * (3 + _gates(bound)) + 1
+# `stand_down`. A covering job adds `judge_tests` once and again for every
+# rewrite the bound allows; a rewrite is a repair of the gate's loop, so that
+# loop grows by none. Then the `pick_job` that finds none left.
+def _jobs(bound: int, jobs: int, covering: int) -> int:
+    return jobs * (3 + _gates(bound)) + covering * (bound + 1) + 1
 
 
 # `answer`: `settle_left` and the `tend` before it, then four steps a round and
@@ -61,13 +63,13 @@ class Steps(StepsProtocol):
     # job red, and every round of `answer`.
     @staticmethod
     def heal_share(run: Run) -> int:
-        jobs = len(run.project.ci.jobs)
+        jobs = run.project.ci.jobs.values()
         return (
             _ONCE
             + _AGAIN
             + _attempts(run.bound)
             + _gates(run.bound)
-            + _jobs(run.bound, jobs)
+            + _jobs(run.bound, len(jobs), sum(job.covering for job in jobs))
             + _answer(run.bound)
         )
 

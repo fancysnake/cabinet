@@ -47,8 +47,8 @@ Every agent call names its job, and the job picks the model and the tools.
 | ------ | ----------------------------------------------- | -------- | ------ |
 | plan   | verifies a bug, plans, checks issues against code, reads review threads for triage | `opus`   | shell  |
 | build  | implements a plan or a feature                  | `opus`   | edit   |
-| review | judges a branch                                 | `opus`   | shell  |
-| fix    | resolves conflicts, repairs a gate or a CI job, closes a coverage gap, works triaged threads | `sonnet` | edit   |
+| review | judges a branch, or the tests written for a coverage gap | `opus`   | shell  |
+| fix    | resolves conflicts, repairs a gate or a CI job, closes a coverage gap, rewrites the tests the judge failed, works triaged threads | `sonnet` | edit   |
 | doc    | writes from the branch: the smoke-test guide    | `sonnet` | shell  |
 
 `shell` means `Read`, `Grep`, `Glob` and `Bash`; `edit` adds `Edit`, `Write`
