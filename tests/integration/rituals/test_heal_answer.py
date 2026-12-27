@@ -84,7 +84,7 @@ _ITEM = TriageItem(
     command="",
     proof="ran it with [] and got IndexError",
     size="small",
-    files=["src/thing.py"],
+    files=1,
     risk="low",
     priority="p1",
     action="fix",
@@ -583,22 +583,19 @@ class TestAskTriage:
         assert trial.deltas == []
 
     @staticmethod
-    def test_a_fix_in_agreed_files_only_is_taken_unasked(
-        trial: Trial, work: Work
-    ) -> None:
+    def test_a_fix_on_an_agreed_file_is_taken_unasked(trial: Trial, work: Work) -> None:
         agreeing = _configured(work, agree_fixes=["*.py"])
-        mixed = _ITEM.model_copy(
-            update={"thread": "PRRT_2", "files": ["src/thing.py", "mise.toml"]}
-        )
+        other = _ITEM.model_copy(update={"thread": "PRRT_2"})
         filed = _ITEM.model_copy(update={"thread": "PRRT_3", "action": "file"})
         threads = [
-            _THREAD.model_copy(update={"id": one})
-            for one in ("PRRT_1", "PRRT_2", "PRRT_3")
+            _THREAD,
+            _THREAD.model_copy(update={"id": "PRRT_2", "path": "mise.toml"}),
+            _THREAD.model_copy(update={"id": "PRRT_3"}),
         ]
         trial.decide.answers(answer="reject")
         trial.decide.answers(answer="reject")
         triage = AskTriage(
-            work=agreeing, items=[_ITEM, mixed, filed], threads=threads, unsettled=3
+            work=agreeing, items=[_ITEM, other, filed], threads=threads, unsettled=3
         )
 
         transition = trial.walk(ask_triage, triage)
@@ -615,7 +612,7 @@ class TestAskTriage:
         assert (
             f"thread: PRRT_3\n{closed}\nwhat I want: reject" in transition.prompt.text
         )
-        assert len(trial.decide.asked) == len([mixed, filed])
+        assert len(trial.decide.asked) == len([other, filed])
         assert trial.deltas == ["fix taken unasked, by agree_fixes: src/thing.py"]
 
     @staticmethod

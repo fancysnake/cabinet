@@ -151,8 +151,7 @@ class TriageItem(BaseModel):
     proof: str
     # What the action costs.
     size: Size
-    # The paths the action changes; `agree_fixes` matches them.
-    files: list[str]
+    files: int
     risk: Risk
     # p4 is not a smaller p3: it is the thread that has no work in it at all —
     # already done, no longer true, or simply wrong — sorted out of the way so

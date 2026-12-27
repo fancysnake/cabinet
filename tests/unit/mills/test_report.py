@@ -150,7 +150,7 @@ _ITEM = TriageItem(
     command="",
     proof="ran it with [] and got IndexError",
     size="small",
-    files=["src/thing.py"],
+    files=1,
     risk="low",
     priority="p1",
     action="fix",
@@ -172,7 +172,7 @@ class TestTriage:
         later = item.model_copy(
             update={
                 "thread": "T2",
-                "files": ["src/thing.py", "tests/test_thing.py"],
+                "files": 2,
                 "priority": "p3",
                 "action": "file",
                 "left": (

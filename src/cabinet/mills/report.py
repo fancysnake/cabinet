@@ -127,7 +127,7 @@ def _title(text: str) -> str:
 # card also goes to the answer agent, which reads the row, not the title.
 def _card(head: str, item: TriageItem, author: str) -> str:
     by = f", raised by {author}" if author else ""
-    files = "1 file" if len(item.files) == 1 else f"{len(item.files)} files"
+    files = "1 file" if item.files == 1 else f"{item.files} files"
     return "\n".join(
         [
             head,
