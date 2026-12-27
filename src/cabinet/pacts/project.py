@@ -5,6 +5,7 @@ at the boundary so a misspelled key dies before a branch is checked out. The
 values are strings: a task name is only tested by running it.
 """
 
+from fnmatch import fnmatchcase
 from typing import Annotated, Literal, assert_never
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -197,6 +198,10 @@ class Project(BaseModel):
     # Each drafted reply is put to you before `answer` posts it, and
     # redrafted until you take it.
     approve_replies: bool = False
+    # Shell patterns of file paths. `answer` takes a proposed fix unasked when
+    # the file its thread is on matches one; `*` crosses `/`, so `*.py` is
+    # every Python file.
+    agree_fixes: list[str] = []
     labels: Labels = Labels()
     ci: Ci = Ci()
     agent: Agent = Agent()
@@ -221,6 +226,13 @@ class Project(BaseModel):
             len(branch) > len(before) + len(after)
             and branch.startswith(before)
             and branch.endswith(after)
+        )
+
+    # Whether a fix for a thread on `path` is taken unasked. A thread on no
+    # file is asked, and `*` would match its empty path.
+    def agrees(self, path: str) -> bool:
+        return bool(path) and any(
+            fnmatchcase(path, pattern) for pattern in self.agree_fixes
         )
 
     # The long tasks an agent is asked to leave alone: the ones the ritual runs

@@ -229,7 +229,10 @@ Attended, the task goes round in batches of `--batch` open threads:
 3. **Decide.** Each item is put to you as one card, the most urgent first.
    Press return or answer `ok` to take the reading's proposal, or answer in
    your own words. On Discord a tap answers: 👍 for `ok`, 🔧 for fix, ❌ for
-   reject, 📝 for file.
+   reject, 📝 for file. With `agree_fixes` set, a fix for a thread on a file that
+   matches its patterns is taken without a card, and the cast prints one line for it. Such a fix can
+   change other files too; see
+   [fixes taken without asking](configuration.md#fixes-taken-without-asking).
 
     ```text
     #58 Add the export page — thread 1 of 3
