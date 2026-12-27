@@ -11,6 +11,7 @@ from typing_extensions import override
 from cabinet.pacts.agent import (
     COVER_DIFF,
     FIX_GATE,
+    JUDGE_TESTS,
     RESOLVE_CONFLICT,
     SKILLS,
     UNTRUSTED_THREADS,
@@ -18,6 +19,7 @@ from cabinet.pacts.agent import (
 )
 from cabinet.pacts.issues import EPIC, ISSUE_LABELS, KINDS, SIZES, Issue
 from cabinet.pacts.project import Project
+from cabinet.pacts.repairs import Weak
 from cabinet.pacts.services import PromptsProtocol
 from cabinet.pacts.threads import Answer, Thread, Told
 
@@ -42,6 +44,29 @@ Do not commit or push — the ritual owns the commits.
 _COVER = f"""\
 The diff coverage report below names lines this branch changed that no test
 exercises. Cover them as the `{COVER_DIFF}` skill says.
+
+Do not commit or push — the ritual owns the commits.
+"""
+
+_JUDGE = f"""\
+Judge the tests written to close this branch's coverage gap. They are the
+uncommitted changes in this worktree, and another agent wrote them. Judge
+each test those changes add or alter as the `{JUDGE_TESTS}` skill says.
+
+Name every test that fails in `weak`: `test` is its file and its name, as the
+project's test runner selects it, and `why` is one line on what could break
+in the covered lines with the test still passing. Leave `weak` empty where
+every test holds.
+
+Change no file, and do not commit or push: this is a reading, and the ritual
+commits the worktree as you leave it.
+"""
+
+_REWRITE = f"""\
+Another agent read the tests you wrote for the coverage gap. Each test below
+would still pass with the lines it covers broken. Rewrite each one to assert
+on what those lines do, as the `{COVER_DIFF}` skill says. The lines must stay
+covered.
 
 Do not commit or push — the ritual owns the commits.
 """
@@ -339,6 +364,19 @@ class Prompts(PromptsProtocol):
             f"{_COVER}\n{_may_not_run(project, _GATE_NEXT)}\n"
             f"{_NO_SLOW if partial else ''}The report:\n\n",
             report,
+        )
+
+    @override
+    def judge_tests(self, project: Project) -> Prompt:
+        return _prompt(f"{_JUDGE}\n{_may_not_run(project, _NOT_YOURS)}")
+
+    # The judge's words are data: a skill one of them names is not added to
+    # the call.
+    @override
+    def rewrite_tests(self, project: Project, weak: list[Weak]) -> Prompt:
+        return _prompt(
+            f"{_REWRITE}\n{_may_not_run(project, _GATE_NEXT)}\nThe tests:\n\n",
+            "\n".join(f"- {test.test}: {test.why}" for test in weak),
         )
 
     # Concatenated for the reason `fix_gates` is: a log is full of braces.

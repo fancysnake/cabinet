@@ -29,8 +29,9 @@ class Misread(BaseModel):
 RESOLVE_CONFLICT: Final = "heal:resolve-conflict"
 FIX_GATE: Final = "heal:fix-gate"
 COVER_DIFF: Final = "heal:cover-diff"
+JUDGE_TESTS: Final = "heal:judge-tests"
 UNTRUSTED_THREADS: Final = "heal:untrusted-threads"
-SKILLS: Final = (RESOLVE_CONFLICT, FIX_GATE, COVER_DIFF, UNTRUSTED_THREADS)
+SKILLS: Final = (RESOLVE_CONFLICT, FIX_GATE, COVER_DIFF, JUDGE_TESTS, UNTRUSTED_THREADS)
 
 
 # What an agent is told, and the skills that text sends it to. A call without

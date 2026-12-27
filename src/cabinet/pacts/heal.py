@@ -104,6 +104,10 @@ class CloseGap(AnyBranch):
     pass
 
 
+class JudgeTests(AnyBranch):
+    pass
+
+
 class LandJob(AnyBranch):
     pass
 

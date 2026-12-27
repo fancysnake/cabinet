@@ -9,7 +9,7 @@ three does not, so it is written once here and the steps only route on it.
 from typing_extensions import override
 
 from cabinet.pacts.agent import Prompt
-from cabinet.pacts.repairs import Attempt, Fixed, Repair, Ruling, Stalled
+from cabinet.pacts.repairs import Attempt, Fixed, Reading, Repair, Ruling, Stalled
 from cabinet.pacts.services import PromptsProtocol, RepairsProtocol, VerdictsProtocol
 
 
@@ -48,6 +48,21 @@ class Repairs(RepairsProtocol):
         return Repair(
             asking=self._asking(attempt, report=report, missing=missing),
             next_gate=self._next_gate(attempt, missing=missing),
+        )
+
+    # A weak test is this branch's own business, as its missing lines are:
+    # nothing is added to what the cast remembers.
+    @override
+    def judged(self, reading: Reading) -> Ruling:
+        if not reading.weak:
+            return Fixed(whole=True)
+        if reading.spent >= reading.bound:
+            named = "\n".join(f"- {weak.test}: {weak.why}" for weak in reading.weak)
+            reason = f"the tests written for the coverage gap prove nothing:\n{named}"
+            return Stalled(reason=reason, seen=reading.seen)
+        return Repair(
+            asking=self._prompts.rewrite_tests(reading.project, reading.weak),
+            next_gate=reading.fast,
         )
 
     # The work list, whole: a tail of a coverage report is an agent asked to

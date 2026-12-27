@@ -4,7 +4,7 @@ from cabinet.mills.prompts import Prompts
 from cabinet.mills.repairs import Repairs
 from cabinet.mills.verdicts import Verdicts
 from cabinet.pacts.project import Project
-from cabinet.pacts.repairs import Attempt, Fixed, Repair, Stalled
+from cabinet.pacts.repairs import Attempt, Fixed, Reading, Repair, Stalled, Weak
 from cabinet.pacts.tasks import Ran
 
 _PROJECT = Project()
@@ -175,3 +175,43 @@ class TestStalling:
         )
 
         assert isinstance(ruling, Repair)
+
+
+_WEAK = Weak(test="tests/test_a.py::test_runs", why="asserts nothing")
+
+
+def _reading(*weak: Weak, spent: int = 1) -> Reading:
+    return Reading(
+        project=_PROJECT,
+        weak=list(weak),
+        fast=_PROJECT.fast_coverage,
+        spent=spent,
+        bound=_BOUND,
+        seen=["1 failed"],
+    )
+
+
+class TestJudged:
+    @staticmethod
+    def test_tests_that_hold_are_green() -> None:
+        assert _REPAIRS.judged(_reading()) == Fixed(whole=True)
+
+    @staticmethod
+    def test_a_weak_test_buys_a_rewrite_and_the_fast_measurement() -> None:
+        ruling = _REPAIRS.judged(_reading(_WEAK))
+
+        assert isinstance(ruling, Repair)
+        assert ruling.next_gate == _PROJECT.fast_coverage
+        assert "- tests/test_a.py::test_runs: asserts nothing" in ruling.asking.text
+
+    # A weak test is the branch's own business: the cast remembers nothing
+    # more for it.
+    @staticmethod
+    def test_a_weak_test_on_a_spent_budget_is_named() -> None:
+        assert _REPAIRS.judged(_reading(_WEAK, spent=_BOUND)) == Stalled(
+            reason=(
+                "the tests written for the coverage gap prove nothing:\n"
+                "- tests/test_a.py::test_runs: asserts nothing"
+            ),
+            seen=["1 failed"],
+        )

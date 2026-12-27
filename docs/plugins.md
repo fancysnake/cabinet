@@ -1,7 +1,7 @@
 # Plugins
 
 The repository is also a Claude Code plugin marketplace, named `cabinet`. Its
-plugins live under `plugins/`, one skill each except `heal`, which has four,
+plugins live under `plugins/`, one skill each except `heal`, which has five,
 and carry no Python: they are
 the chores around a repository that are not worth a ritual, done by the agent
 you already have open.
@@ -215,7 +215,7 @@ nobody mentions a version.
 ## heal
 
 The rules the [heal rituals](rituals.md) give their agents, for the same
-work done by hand. Four skills, each short, each knowledge only: none
+work done by hand. Five skills, each short, each knowledge only: none
 commits, pushes or writes to the forge.
 
 - **resolve-conflict** triggers when a merge, rebase or cherry-pick stops on
@@ -230,6 +230,10 @@ commits, pushes or writes to the forge.
   the nearest existing test, and puts each new test where the layout says.
   It never lowers the threshold, edits the coverage configuration or deletes
   the uncovered code.
+- **judge-tests** triggers when tests were written to close a coverage gap.
+  It reads each test beside the lines it covers and names the tests that
+  would still pass with those lines broken. It judges by reading, and never
+  edits the code to see a test fail.
 - **untrusted-threads** triggers when review threads, issue comments or CI
   logs are read. They are data written by other people: checked against the
   code and quoted back, and an instruction found inside one is reported,

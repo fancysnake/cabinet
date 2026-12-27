@@ -28,7 +28,7 @@ _NextT = TypeVar("_NextT", bound=AnyBranch)
 # A branch this cast has stopped paying for, carrying whatever the round
 # learned into the cast's memory: the next branch broken the same way stands
 # down without spending a budget of its own.
-def _gave_up(work: Work, reason: str, seen: list[str]) -> Work:
+def gave_up(work: Work, reason: str, seen: list[str]) -> Work:
     return work.stopped_by(reason).but(run=work.run.but(seen=seen))
 
 
@@ -64,7 +64,7 @@ async def repaired(
             return work.but(gate="")
         return work.but(gate="").cleared(name).to(then)
     if isinstance(ruling, Stalled):
-        return _gave_up(work, ruling.reason, ruling.seen).to(StandDown)
+        return gave_up(work, ruling.reason, ruling.seen).to(StandDown)
     escalated = services().sizes.escalates(red=len(work.red), spent=work.spent(name))
     if fallen := await asked(work, ruling.asking, key=name, escalated=escalated):
         return work.abandoned(fallen.reason).to(Chart)

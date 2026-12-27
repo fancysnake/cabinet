@@ -109,7 +109,7 @@ the next cast. The cast leaves the branch when a survey finds nothing new.
 
 A cast works a branch only where the worst that branch can spend fits its
 step budget of 1,003 steps. The budget is sized for `heal.mine` surveying and
-queuing the thousand pull requests GitHub lists. A branch spends at most 105
+queuing the thousand pull requests GitHub lists. A branch spends at most 109
 steps at the default `--bound` and three CI jobs, so dozens of CI jobs still
 fit. Where the `--bound` and the configured CI jobs do not fit, the cast fails
 before it touches a branch and says so. Configure fewer CI jobs, or cast again
@@ -181,6 +181,13 @@ whose summary names a gap. The task works the red checks one at a time:
 4. **Cover.** A `covering` job runs the coverage measurement here, and the
    agent writes tests for the lines it names, with the fast measurement re-run
    between rounds.
+5. **Judge.** When the measurement is whole, a second agent reads the new
+   tests in a session of its own, before the ritual commits them. It names
+   each test that would still pass with the covered lines broken. The agent
+   that wrote those tests rewrites them, and the measurement and the judge
+   run again. A rewrite spends the same `--bound` as the cover rounds. When
+   the bound is spent and a test is still weak, the branch stands down and
+   the report names the test. A branch with no gap is not judged.
 
 Each job's fix is a commit of its own, and all of them go up in one push. A
 job gets one check fixed per cast: when several of a matrix job's entries are

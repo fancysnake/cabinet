@@ -3,6 +3,7 @@
 from cabinet.mills.prompts import Prompts
 from cabinet.pacts.issues import ISSUE_LABELS, Issue
 from cabinet.pacts.project import Project
+from cabinet.pacts.repairs import Weak
 from cabinet.pacts.threads import Answer, Comment, IssueDraft, Thread, Told, TriageItem
 
 _PROMPTS = Prompts()
@@ -32,6 +33,7 @@ _ITEM = TriageItem(
     thread="T1",
 )
 _CARD = "Raised:   add a guard"
+_WEAK = Weak(test="tests/test_a.py::test_runs", why="`heal:fix-gate` asserts nothing")
 
 
 def _told(said: str, card: str = _CARD, thread: str = "T1") -> Told:
@@ -57,6 +59,8 @@ class TestMayNotRun:
         prompts = [
             _PROMPTS.resolve(_E2E, base="main", branch="feature", files="a.py").text,
             _PROMPTS.cover_gap(_E2E, "Missing lines 1", partial=False).text,
+            _PROMPTS.judge_tests(_E2E).text,
+            _PROMPTS.rewrite_tests(_E2E, [_WEAK]).text,
             _PROMPTS.fix_job(_E2E, "log", job="suite", gate="").text,
             _PROMPTS.triage_read(_E2E, 7, [_THREAD]).text,
             _PROMPTS.triage_work(_E2E, 7, [_told("do it")]).text,
@@ -370,6 +374,8 @@ class TestSkills:
             "resolve": _PROMPTS.resolve(_PLAIN, base="a", branch="b", files="c"),
             "fix_gates": _PROMPTS.fix_gates(_PLAIN, "red", gate="g"),
             "cover_gap": _PROMPTS.cover_gap(_PLAIN, "report", partial=False),
+            "judge_tests": _PROMPTS.judge_tests(_PLAIN),
+            "rewrite_tests": _PROMPTS.rewrite_tests(_PLAIN, [_WEAK]),
             "fix_job": _PROMPTS.fix_job(_PLAIN, "log", job="j", gate=""),
             "triage_read": _PROMPTS.triage_read(_PLAIN, 7, [_THREAD]),
             "triage_work": _PROMPTS.triage_work(_PLAIN, 7, [_told("do it")]),
@@ -385,6 +391,8 @@ class TestSkills:
             "resolve": ("heal:resolve-conflict",),
             "fix_gates": ("heal:fix-gate",),
             "cover_gap": ("heal:cover-diff",),
+            "judge_tests": ("heal:judge-tests",),
+            "rewrite_tests": ("heal:cover-diff",),
             "fix_job": ("heal:fix-gate", "heal:untrusted-threads"),
             "triage_read": ("heal:untrusted-threads",),
             "triage_work": ("heal:untrusted-threads",),

@@ -28,7 +28,7 @@ WHOLE = 100.0
 # the most pull requests a forge lists (`PULL_LIMIT`), a `summon` for each,
 # and the muster, the `summon` that finds the queue empty and `handoff`
 # around them. A cast that works a branch works one: a hundred and
-# five steps at worst at the default bound of three and the three default CI
+# nine steps at worst at the default bound of three and the three default CI
 # jobs, three rounds of `answer` among them, and four around it. The rest is
 # room for a bigger bound and more jobs.
 HEAL_STEPS = PULL_LIMIT + 3

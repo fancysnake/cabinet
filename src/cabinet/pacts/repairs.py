@@ -56,3 +56,28 @@ class Repair(BaseModel):
 
 
 Ruling = Fixed | Stalled | Repair
+
+
+# A test that would still pass with the lines it covers broken.
+class Weak(BaseModel):
+    # The test as the project's runner selects it: its file and its name.
+    test: str
+    # What could break under it unnoticed, in one line.
+    why: str
+
+
+# What the judge made of the tests a gap bought. Empty is every test holding.
+class Judged(BaseModel):
+    weak: list[Weak]
+
+
+# The judge's reading beside what the coverage loop has left to spend on it:
+# a rewrite is paid from the budget that bought the tests.
+class Reading(BaseModel):
+    project: Project
+    weak: list[Weak]
+    # What measures the rewrite first; empty is the whole measurement.
+    fast: str = ""
+    spent: int
+    bound: int
+    seen: list[str] = []
