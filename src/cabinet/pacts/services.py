@@ -158,9 +158,9 @@ class ReportProtocol(Protocol):
     def surveyed(self, row: Surveyed | Unsurveyed) -> str: ...
 
     # Each triaged item with its card, most urgent first: the priority orders
-    # the cards and shows on none. Every item's thread is among `threads`.
+    # the cards and shows on none.
     def cards(
-        self, pull: PullRequest, items: list[TriageItem], threads: list[Thread]
+        self, pull: PullRequest, items: list[TriageItem]
     ) -> list[tuple[TriageItem, str]]: ...
 
     # A card with the question under it, naming the answers it takes.

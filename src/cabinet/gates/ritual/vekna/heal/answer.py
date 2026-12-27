@@ -239,7 +239,7 @@ async def ask_triage(triage: AskTriage) -> AnswerThreads:
     work = triage.work
     report = services().report
     told: list[Told] = []
-    for item, card in report.cards(work.pr, triage.items, triage.threads):
+    for item, card in report.cards(work.pr, triage.items):
         # Free text and not a choice: an item is answered by saying how the
         # thing is supposed to work, which the options offered do not carry. A
         # return or `ok` agrees with the reading's own proposal.
@@ -248,8 +248,7 @@ async def ask_triage(triage: AskTriage) -> AnswerThreads:
         )
         told.append(
             Told(
-                thread=item.thread,
-                card=card,
+                item=item,
                 said=(
                     f"{item.action} it, as the reading says"
                     if report.agreed(said)
@@ -258,7 +257,7 @@ async def ask_triage(triage: AskTriage) -> AnswerThreads:
             )
         )
     prompt = services().prompts.triage_work(work.run.project, work.pr.number, told)
-    triaged = {one.thread for one in told}
+    triaged = {one.item.thread for one in told}
     threads = [thread for thread in triage.threads if thread.id in triaged]
     return AnswerThreads(
         work=work, prompt=prompt, threads=threads, unsettled=triage.unsettled

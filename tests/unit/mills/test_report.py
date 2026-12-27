@@ -16,16 +16,10 @@ from cabinet.pacts.threads import (
     Thread,
     TriageItem,
 )
-from cabinet.specs import CARD_WIDTH
 from tests.conftest import watched
 
 _REPORT = Report()
 _PROJECT = Project()
-
-
-def _ruled(title: str) -> str:
-    return title.ljust(CARD_WIDTH, "─")
-
 
 _PULL = PullRequest(
     number=7,
@@ -149,9 +143,6 @@ _ITEM = TriageItem(
     grounds="read",
     command="",
     proof="ran it with [] and got IndexError",
-    size="small",
-    files=1,
-    risk="low",
     priority="p1",
     action="fix",
     thread="T1",
@@ -168,11 +159,9 @@ class TestTriage:
     @staticmethod
     def test_every_item_is_a_card_with_its_place_in_the_round() -> None:
         item = _ITEM
-        thread = _THREAD
         later = item.model_copy(
             update={
                 "thread": "T2",
-                "files": 2,
                 "priority": "p3",
                 "action": "file",
                 "left": (
@@ -181,9 +170,8 @@ class TestTriage:
                 ),
             }
         )
-        quiet = thread.model_copy(update={"id": "T2", "comments": []})
 
-        cards = _REPORT.cards(_PULL, [later, item], [thread, quiet])
+        cards = _REPORT.cards(_PULL, [later, item])
 
         assert cards == [
             (
@@ -191,15 +179,9 @@ class TestTriage:
                 (
                     "#7 Add the thing — thread 1 of 2\n"
                     "\n"
-                    f"{_ruled('── The thread ')}\n"
-                    "Thread:   src/thing.py:12, raised by reviewer\n"
-                    "Raised:   stop on an empty list\n"
-                    "If left:  an empty list crashes the run\n"
-                    "\n"
-                    f"{_ruled('── The reading would FIX it ')}\n"
-                    "Action:   fix — the guard is missing\n"
-                    "Grounds:  read — ran it with [] and got IndexError\n"
-                    "Estimate: small, 1 file, low risk"
+                    "Raised:  stop on an empty list\n"
+                    "If left: an empty list crashes the run\n"
+                    "Action:  fix — the guard is missing"
                 ),
             ),
             (
@@ -207,105 +189,54 @@ class TestTriage:
                 (
                     "#7 Add the thing — thread 2 of 2\n"
                     "\n"
-                    f"{_ruled('── The thread ')}\n"
-                    "Thread:   src/thing.py:12\n"
-                    "Raised:   stop on an empty list\n"
-                    "If left:  an empty list crashes the run, and the cast that"
+                    "Raised:  stop on an empty list\n"
+                    "If left: an empty list crashes the run, and the cast that"
                     " called it reports the\n"
-                    "          pull request as answered\n"
-                    "\n"
-                    f"{_ruled('── The reading would FILE it ')}\n"
-                    "Action:   file — the guard is missing\n"
-                    "Grounds:  read — ran it with [] and got IndexError\n"
-                    "Estimate: small, 2 files, low risk"
+                    "         pull request as answered\n"
+                    "Action:  file — the guard is missing"
                 ),
             ),
         ]
 
-    # A path broken across two lines cannot be copied.
+    # A link broken across two lines cannot be copied.
     @staticmethod
     def test_a_word_longer_than_the_line_stays_whole() -> None:
-        path = "src/" + "deep/" * 20 + "thing.py:12"
-        item = _ITEM.model_copy(update={"where": path})
+        link = "https://example.test/" + "deep/" * 20
+        item = _ITEM.model_copy(update={"raised": link})
 
-        quiet = _THREAD.model_copy(update={"comments": []})
+        [(_, card)] = _REPORT.cards(_PULL, [item])
 
-        [(_, card)] = _REPORT.cards(_PULL, [item], [quiet])
-
-        assert f"Thread:   {path}\n" in card
+        assert f"Raised:  {link}\n" in card
 
     # `fill` returns nothing for a blank value, which would drop the label.
     @staticmethod
     def test_a_blank_field_still_prints_its_label() -> None:
         item = _ITEM.model_copy(update={"raised": "stop", "left": ""})
 
-        [(_, card)] = _REPORT.cards(_PULL, [item], [_THREAD])
+        [(_, card)] = _REPORT.cards(_PULL, [item])
 
-        assert "Raised:   stop\nIf left:\n\n" in card
+        assert "Raised:  stop\nIf left:\nAction:" in card
 
-    # Proof is often a command and its output; joining its lines into one
-    # paragraph would lose what it showed.
     @staticmethod
     def test_a_field_of_several_lines_keeps_its_lines() -> None:
-        item = _ITEM.model_copy(
-            update={"proof": "ran it with []\nTraceback:\n\nIndexError"}
-        )
+        item = _ITEM.model_copy(update={"what": "it crashes\n\nfor every user"})
 
-        [(_, card)] = _REPORT.cards(_PULL, [item], [_THREAD])
+        [(_, card)] = _REPORT.cards(_PULL, [item])
 
-        assert (
-            "Grounds:  read — ran it with []\n"
-            "          Traceback:\n"
-            "\n"
-            "          IndexError\n"
-        ) in card
+        assert card.endswith("Action:  fix — it crashes\n\n         for every user")
 
-    # A command broken at a space pastes as two commands.
+    # The code is the answer agent's to read, not yours.
     @staticmethod
-    def test_a_command_longer_than_the_card_stays_on_one_line() -> None:
-        command = (
-            "mise run test:unit -- tests/unit/mills/test_report.py"
-            " -k a_command_longer_than_the_card"
-        )
-        assert len(command) > CARD_WIDTH
+    def test_the_card_leaves_out_where_and_how_the_reading_knows() -> None:
         item = _ITEM.model_copy(
-            update={"grounds": "tested", "command": command, "proof": "1 failed"}
+            update={"grounds": "tested", "command": "mise run test:unit"}
         )
 
-        [(_, card)] = _REPORT.cards(_PULL, [item], [_THREAD])
+        [(_, card)] = _REPORT.cards(_PULL, [item])
 
-        pad = " " * 10
-        assert f"Grounds:  tested — ran\n{pad}{command}\n{pad}1 failed\n" in card
-
-    @staticmethod
-    def test_every_line_of_a_command_is_indented() -> None:
-        item = _ITEM.model_copy(
-            update={
-                "grounds": "tested",
-                "command": "cd x\nmise run test:unit",
-                "proof": "1 failed",
-            }
-        )
-
-        [(_, card)] = _REPORT.cards(_PULL, [item], [_THREAD])
-
-        pad = " " * 10
-        assert (
-            f"Grounds:  tested — ran\n{pad}cd x\n{pad}mise run test:unit\n"
-            f"{pad}1 failed\n"
-        ) in card
-
-    # "ran" is said only of a reading that tested and names what it ran.
-    @staticmethod
-    @pytest.mark.parametrize(("grounds", "command"), [("read", "ls"), ("tested", "")])
-    def test_no_command_is_shown_unless_one_was_run(grounds: str, command: str) -> None:
-        item = _ITEM.model_copy(
-            update={"grounds": grounds, "command": command, "proof": "a.py:1"}
-        )
-
-        [(_, card)] = _REPORT.cards(_PULL, [item], [_THREAD])
-
-        assert f"Grounds:  {grounds} — a.py:1\nEstimate:" in card
+        assert item.where not in card
+        assert item.command not in card
+        assert item.proof not in card
 
     @staticmethod
     def test_the_question_names_the_answers_it_takes() -> None:
@@ -348,7 +279,7 @@ class TestDrafted:
 
         drafted = _REPORT.drafted(_PULL, _THREAD, filing, last=False)
 
-        assert "reply to reviewer\n\nFiles:    Guard it\n\nFiled.\n" in drafted
+        assert "reply to reviewer\n\nFiles:   Guard it\n\nFiled.\n" in drafted
 
     @staticmethod
     def test_the_last_asking_says_what_anything_but_a_return_costs() -> None:
