@@ -110,8 +110,9 @@ who has forgotten this code: no file, function, class or variable names.
 `command` is empty unless `grounds` is `tested`.
 
 `size`, `files` and `risk` are what your action costs. `size` is `small` for a
-few lines, `medium` for a function or two, `large` for more. `files` is how many
-files the action changes, 0 where it changes none. `risk` is how likely the
+few lines, `medium` for a function or two, `large` for more. `files` is every
+file the action changes, each as its path from the repository root, and empty
+where it changes none. `risk` is how likely the
 change is to break something else.
 
 All of it is read as one card per thread, by someone who has not seen the thread

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning].
 
 ### Added
 
+- `agree_fixes` in `[cabinet]` lists file patterns, such as `["*.py"]`. At
+  the triage, `answer` takes a proposed fix without asking you when every
+  file the fix would change matches a pattern. Every other fix, every reject
+  and every file is still put to you.
 - The Sandbox page of the manual lists what the sandbox of a cast must allow
   and deny: the paths a cast writes, the files that stay read-only or
   unreadable, and the hosts it reaches. It names the permissions of the forge

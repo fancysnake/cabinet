@@ -526,7 +526,7 @@ def _worst_answers(trial: Trial, bound: int) -> None:
         command="",
         proof="a.py:1",
         size="small",
-        files=1,
+        files=["src/thing.py"],
         risk="low",
         priority="p1",
         action="fix",

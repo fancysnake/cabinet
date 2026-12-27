@@ -84,7 +84,7 @@ _ITEM = TriageItem(
     command="",
     proof="ran it with [] and got IndexError",
     size="small",
-    files=1,
+    files=["src/thing.py"],
     risk="low",
     priority="p1",
     action="fix",
@@ -581,6 +581,42 @@ class TestAskTriage:
         assert transition.threads == [_THREAD, other]
         assert "Thread:   src/thing.py, raised by me" in transition.prompt.text
         assert trial.deltas == []
+
+    @staticmethod
+    def test_a_fix_in_agreed_files_only_is_taken_unasked(
+        trial: Trial, work: Work
+    ) -> None:
+        agreeing = _configured(work, agree_fixes=["*.py"])
+        mixed = _ITEM.model_copy(
+            update={"thread": "PRRT_2", "files": ["src/thing.py", "mise.toml"]}
+        )
+        filed = _ITEM.model_copy(update={"thread": "PRRT_3", "action": "file"})
+        threads = [
+            _THREAD.model_copy(update={"id": one})
+            for one in ("PRRT_1", "PRRT_2", "PRRT_3")
+        ]
+        trial.decide.answers(answer="reject")
+        trial.decide.answers(answer="reject")
+        triage = AskTriage(
+            work=agreeing, items=[_ITEM, mixed, filed], threads=threads, unsettled=3
+        )
+
+        transition = trial.walk(ask_triage, triage)
+
+        assert isinstance(transition, AnswerThreads)
+        closed = "--- END UNTRUSTED REVIEW DATA ---"
+        assert (
+            f"thread: PRRT_1\n{closed}\nwhat I want: fix it, as the reading says"
+            in transition.prompt.text
+        )
+        assert (
+            f"thread: PRRT_2\n{closed}\nwhat I want: reject" in transition.prompt.text
+        )
+        assert (
+            f"thread: PRRT_3\n{closed}\nwhat I want: reject" in transition.prompt.text
+        )
+        assert len(trial.decide.asked) == len([mixed, filed])
+        assert trial.deltas == ["fix taken unasked, by agree_fixes: src/thing.py"]
 
     @staticmethod
     def test_ok_takes_the_readings_proposal(trial: Trial, work: Work) -> None:
