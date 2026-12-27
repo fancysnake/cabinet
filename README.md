@@ -164,7 +164,9 @@ claude plugin install heal@cabinet
 Run every cast in a sandbox, attended or not. Every agent has a shell and can
 read any file you can; nothing in cabinet keeps it to the repository. The
 [Agents](https://cabinet.fancysnake.dev/agents/#the-sandbox-is-the-only-boundary)
-page says why the sandbox is the only boundary.
+page says why the sandbox is the only boundary, and
+[Sandbox](https://cabinet.fancysnake.dev/sandbox/) says what it must allow
+and deny.
 
 ## Claude Code plugins
 

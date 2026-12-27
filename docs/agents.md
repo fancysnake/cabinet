@@ -16,6 +16,8 @@ written by other people.
 The sandbox the cast runs in, such as
 [fence](https://github.com/fencesandbox/fence), is what bounds both the paths an
 agent reaches and the commands it runs. Run every cast, attended or not, inside one.
+[Sandbox](sandbox.md) lists what it must allow and deny, and what the forge
+token may do.
 
 ## Permission modes
 
