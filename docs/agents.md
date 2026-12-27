@@ -2,12 +2,17 @@
 
 Every agent call in a ritual is one task: resolve this conflict, make this
 gate green, write tests for these lines, answer this thread. A task has one
-goal and one check that the ritual runs when the agent stops. It has no size
+goal and one check, and the ritual runs the check when the agent stops. After a
+repair call, the check is a re-run of the gate or job. A CI job with no local
+command has nothing to re-run: its fix is committed as the agent left it, and
+the next CI run is the first check. After any other call,
+the check is that the ritual can read the answer: an answer it cannot read sets
+the work aside, and one it can read is acted on or posted. A task has no size
 limit: a one-line conflict is a task, and so is a gate with forty failures.
 
-Cabinet splits work by kind, not by size. Reading, fixing, reviewing and
-writing are separate calls, and each kind is a [job](#field-rules) with its
-own model and tools.
+Cabinet splits work by job, not by size. The jobs are `plan`, `build`,
+`review`, `fix` and `doc`. Each is a separate call with its own model and
+tools: see the [field rules](#field-rules).
 
 Every agent has a shell, and cabinet denies it no command.
 

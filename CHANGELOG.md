@@ -17,8 +17,9 @@ and this project adheres to [Semantic Versioning].
 ### Changed
 
 - The manual states the rule for an agent call as vekna does: one task with
-  one goal and one check, of any size. It says that cabinet splits work by
-  kind, not by size.
+  one goal and one check, of any size. It says what the check is after a
+  repair call and after any other call, and that cabinet splits work by job,
+  not by size.
 
 ## [9.0.0] - 2026-12-22
 
