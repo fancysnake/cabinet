@@ -83,25 +83,22 @@ _PAD = " " * _LABEL
 
 
 # A label and its value, wrapped lines indented under the value so the label
-# column holds labels only. Each line of the value wraps on its own. A word
-# longer than the line stays whole: a link broken across lines cannot be
-# copied. A blank line keeps its label, which `fill` alone would drop.
+# column holds labels only. A word longer than the line stays whole: a link
+# broken across lines cannot be copied. A blank value keeps its label, which
+# `fill` alone would drop.
 def _row(label: str, value: str) -> str:
-    rows = []
-    for index, line in enumerate(value.splitlines() or [""]):
-        head = f"{label}:".ljust(_LABEL) if index == 0 else _PAD
-        rows.append(
-            fill(
-                line,
-                CARD_WIDTH,
-                initial_indent=head,
-                subsequent_indent=_PAD,
-                break_long_words=False,
-                break_on_hyphens=False,
-            )
-            or head.rstrip()
+    head = f"{label}:".ljust(_LABEL)
+    return (
+        fill(
+            value,
+            CARD_WIDTH,
+            initial_indent=head,
+            subsequent_indent=_PAD,
+            break_long_words=False,
+            break_on_hyphens=False,
         )
-    return "\n".join(rows)
+        or head.rstrip()
+    )
 
 
 # One thread, for somebody who has forgotten the code and decides from this

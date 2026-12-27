@@ -217,14 +217,6 @@ class TestTriage:
 
         assert "Raised:  stop\nIf left:\nAction:" in card
 
-    @staticmethod
-    def test_a_field_of_several_lines_keeps_its_lines() -> None:
-        item = _ITEM.model_copy(update={"what": "it crashes\n\nfor every user"})
-
-        [(_, card)] = _REPORT.cards(_PULL, [item])
-
-        assert card.endswith("Action:  fix — it crashes\n\n         for every user")
-
     # The code is the answer agent's to read, not yours.
     @staticmethod
     def test_the_card_leaves_out_where_and_how_the_reading_knows() -> None:

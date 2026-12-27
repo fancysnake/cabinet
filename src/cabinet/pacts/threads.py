@@ -129,8 +129,8 @@ Action = Literal["fix", "reject", "file"]
 Grounds = Literal["tested", "read", "not checked"]
 
 
-# `raised`, `left` and `what` are the card you decide from. The rest goes to
-# the agent that answers, which has not read the code.
+# `raised`, `left`, `action` and `what` are the card you decide from. The rest
+# goes to the agent that answers, which has not read the code.
 class TriageItem(BaseModel):
     where: str
     # What the thread itself asked for, in one line. Without it the decision is
