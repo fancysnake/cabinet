@@ -56,6 +56,14 @@ class TestAgrees:
         assert project.agrees(["src/deep/thing.py", "docs/page.md"])
         assert not project.agrees(["src/thing.py", "mise.toml"])
 
+    # `docs/../mise.toml` is not under `docs/`, and matches `docs/*`.
+    @staticmethod
+    def test_a_path_that_climbs_or_is_absolute_is_asked() -> None:
+        project = Project(agree_fixes=["docs/*", "*.py"])
+
+        assert not project.agrees(["docs/../mise.toml"])
+        assert not project.agrees(["/etc/thing.py"])
+
     # A fix that names no file says nothing about what it would touch.
     @staticmethod
     def test_no_file_and_no_pattern_are_asked() -> None:

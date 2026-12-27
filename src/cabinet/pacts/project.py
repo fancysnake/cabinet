@@ -229,10 +229,13 @@ class Project(BaseModel):
         )
 
     # Whether a fix changing `files` is taken unasked. One changing no file
-    # is asked: nothing says what it would touch.
+    # is asked: nothing says what it would touch. So is a path that is absolute
+    # or climbs with `..`: `docs/../mise.toml` matches `docs/*`.
     def agrees(self, files: list[str]) -> bool:
         return bool(files) and all(
-            any(fnmatchcase(file, pattern) for pattern in self.agree_fixes)
+            not file.startswith("/")
+            and ".." not in file.split("/")
+            and any(fnmatchcase(file, pattern) for pattern in self.agree_fixes)
             for file in files
         )
 
