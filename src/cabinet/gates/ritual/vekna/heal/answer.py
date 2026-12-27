@@ -242,7 +242,7 @@ async def ask_triage(triage: AskTriage) -> AnswerThreads:
     for item, card in report.cards(work.pr, triage.items, triage.threads):
         if item.action == "fix" and work.run.project.agrees(item.files):
             emit_delta(f"fix taken unasked, by agree_fixes: {item.where}")
-            said = ""
+            agreed, said = True, ""
         else:
             # Free text and not a choice: an item is answered by saying how
             # the thing is supposed to work, which the options offered do not
@@ -250,15 +250,12 @@ async def ask_triage(triage: AskTriage) -> AnswerThreads:
             said = await decide(
                 report.asked(card), options=list(_TAKES), free=True, reactions=_TAKES
             )
+            agreed = report.agreed(said)
         told.append(
             Told(
                 thread=item.thread,
                 card=card,
-                said=(
-                    f"{item.action} it, as the reading says"
-                    if report.agreed(said)
-                    else said
-                ),
+                said=f"{item.action} it, as the reading says" if agreed else said,
             )
         )
     prompt = services().prompts.triage_work(work.run.project, work.pr.number, told)

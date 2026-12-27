@@ -6,6 +6,7 @@ values are strings: a task name is only tested by running it.
 """
 
 from fnmatch import fnmatchcase
+from pathlib import PurePosixPath
 from typing import Annotated, Literal, assert_never
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -233,8 +234,8 @@ class Project(BaseModel):
     # or climbs with `..`: `docs/../mise.toml` matches `docs/*`.
     def agrees(self, files: list[str]) -> bool:
         return bool(files) and all(
-            not file.startswith("/")
-            and ".." not in file.split("/")
+            not (path := PurePosixPath(file)).is_absolute()
+            and ".." not in path.parts
             and any(fnmatchcase(file, pattern) for pattern in self.agree_fixes)
             for file in files
         )
