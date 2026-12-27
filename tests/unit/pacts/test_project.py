@@ -48,6 +48,22 @@ class TestDocumented:
         assert _Documented.model_validate(tomllib.loads(_shown())).cabinet == Project()
 
 
+class TestAgrees:
+    @staticmethod
+    def test_the_path_must_match_a_pattern() -> None:
+        project = Project(agree_fixes=["*.py", "docs/*"])
+
+        assert project.agrees("src/deep/thing.py")
+        assert project.agrees("docs/page.md")
+        assert not project.agrees("mise.toml")
+
+    # A thread on no file has an empty path, which `*` matches.
+    @staticmethod
+    def test_no_path_and_no_pattern_are_asked() -> None:
+        assert not Project(agree_fixes=["*"]).agrees("")
+        assert not Project().agrees("src/thing.py")
+
+
 class TestFixBranch:
     # Without the commit in it, a branch an earlier fix left behind would take
     # the next fix's name.

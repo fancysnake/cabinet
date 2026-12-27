@@ -583,6 +583,39 @@ class TestAskTriage:
         assert trial.deltas == []
 
     @staticmethod
+    def test_a_fix_on_an_agreed_file_is_taken_unasked(trial: Trial, work: Work) -> None:
+        agreeing = _configured(work, agree_fixes=["*.py"])
+        other = _ITEM.model_copy(update={"thread": "PRRT_2"})
+        filed = _ITEM.model_copy(update={"thread": "PRRT_3", "action": "file"})
+        threads = [
+            _THREAD,
+            _THREAD.model_copy(update={"id": "PRRT_2", "path": "mise.toml"}),
+            _THREAD.model_copy(update={"id": "PRRT_3"}),
+        ]
+        trial.decide.answers(answer="reject")
+        trial.decide.answers(answer="reject")
+        triage = AskTriage(
+            work=agreeing, items=[_ITEM, other, filed], threads=threads, unsettled=3
+        )
+
+        transition = trial.walk(ask_triage, triage)
+
+        assert isinstance(transition, AnswerThreads)
+        closed = "--- END UNTRUSTED REVIEW DATA ---"
+        assert (
+            f"thread: PRRT_1\n{closed}\nwhat I want: fix it, as the reading says"
+            in transition.prompt.text
+        )
+        assert (
+            f"thread: PRRT_2\n{closed}\nwhat I want: reject" in transition.prompt.text
+        )
+        assert (
+            f"thread: PRRT_3\n{closed}\nwhat I want: reject" in transition.prompt.text
+        )
+        assert len(trial.decide.asked) == len([other, filed])
+        assert trial.deltas == ["fix taken unasked, by agree_fixes: src/thing.py"]
+
+    @staticmethod
     def test_ok_takes_the_readings_proposal(trial: Trial, work: Work) -> None:
         trial.decide.answers(answer="ok")
         triage = AskTriage(work=work, items=[_ITEM], threads=[_THREAD], unsettled=1)

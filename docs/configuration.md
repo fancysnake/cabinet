@@ -34,6 +34,7 @@ identify_skill = "~/.claude/skills/issues/SKILL.md"
 smoke_skill = "~/.claude/skills/smoke-test/SKILL.md"
 bots = []                             # more logins whose review threads answer resolves
 approve_replies = false               # true puts each drafted reply to you before answer posts it
+agree_fixes = []                      # file patterns; answer takes a fix in these files without asking
 
 [cabinet.labels]
 reviewed = "pr::thermo"               # a review was posted; take it off to ask again
@@ -84,6 +85,7 @@ escalated = "opus"                    # where a big or retried fix goes
 | `smoke_skill`   | the skill file the guide task writes its smoke test with; see [the smoke-test skill](#the-smoke-test-skill) |
 | `bots`          | more logins whose review threads `answer` resolves after it replies; see [answer](rituals.md#answer). `answer` already resolves your threads and, on GitHub, the threads an app such as CodeRabbit opened. GitLab does not say which accounts are bots, so name each one here |
 | `approve_replies` | `true` puts each drafted reply to you before `answer` posts it: press return or answer `ok` to post, or say what to change and the agent redrafts it, up to `--bound` times |
+| `agree_fixes`   | shell patterns of file paths, such as `["*.py"]`. At the triage, `answer` takes a proposed fix without asking you when the file the thread is on matches a pattern. `*` also matches `/`, so `*.py` is every Python file and `docs/*` is everything under `docs/`. A fix for a thread on any other file, or on no file, is put to you, and so is every reject and every file. Empty asks about every item. The pattern is matched against where the comment is, not against what the fix changes; see [fixes taken without asking](#fixes-taken-without-asking) |
 
 ### `[cabinet.labels]`
 
@@ -186,6 +188,31 @@ curl -fsSL -o ~/.claude/skills/smoke-test/SKILL.md \
 
 Or point `smoke_skill` at the copy the plugin install left, or at a skill of
 your own.
+
+## Fixes taken without asking
+
+`agree_fixes` decides by the file the review comment is on. It does not look
+at the files the fix changes.
+
+**Warning:** a fix taken without asking can change a file that no pattern
+matches. With `agree_fixes = ["*.py"]`, a comment on `src/export.py` can lead
+to a fix that also edits `pyproject.toml` or a workflow file, and you see no
+card for it. Anyone who can comment on a matching file can start such a fix.
+
+This is on purpose. The file of the comment is a fact from the forge. The
+files a fix will change are known only as the reading agent's estimate, so a
+rule on that estimate would promise a limit it cannot keep.
+
+What still stands between such a fix and the branch:
+
+- Only a proposed fix is taken. Every reject and every file is put to you.
+- The cast prints one line for each fix it takes.
+- The gate runs on the result before anything is pushed.
+- The change is in the pull request's diff, where you review it.
+
+`agree_fixes` does not guard your configuration files. Guard them in the
+gate: a check that fails on a new lint suppression or on a changed
+configuration file stops the fix, whoever made it.
 
 ## The remote
 
