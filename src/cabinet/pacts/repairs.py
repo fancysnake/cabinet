@@ -46,7 +46,8 @@ class Fixed(BaseModel):
 # given up on this verdict once already.
 class Stalled(BaseModel):
     reason: str
-    seen: list[str]
+    # What the run remembers from here on; none leaves its memory as it was.
+    seen: list[str] | None = None
 
 
 # One more attempt, with the asking already written.
@@ -55,4 +56,36 @@ class Repair(BaseModel):
     next_gate: str
 
 
-Ruling = Fixed | Stalled | Repair
+# A round that did not come out green.
+Failing = Stalled | Repair
+
+Ruling = Fixed | Failing
+
+
+# A test that would still pass with the lines it covers broken.
+class Weak(BaseModel):
+    # The test as the project's runner selects it: its file and its name.
+    test: str
+    # What could break under it unnoticed, in one line.
+    why: str
+
+
+# The tests one to a line, as a person or an agent reads them.
+def listed(weak: list[Weak]) -> str:
+    return "\n".join(f"- {test.test}: {test.why}" for test in weak)
+
+
+# What the judge made of the tests a gap bought. Empty is every test holding.
+class Judged(BaseModel):
+    weak: list[Weak]
+
+
+# The judge's reading beside what the coverage loop has left to spend on it:
+# a rewrite is paid from the budget that bought the tests.
+class Reading(BaseModel):
+    project: Project
+    weak: list[Weak]
+    # What measures the rewrite first; empty is the whole measurement.
+    fast: str = ""
+    spent: int
+    bound: int

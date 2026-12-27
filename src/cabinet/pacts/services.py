@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from cabinet.pacts.issues import Identifying, Issue, Issues, Listing
     from cabinet.pacts.project import Project
     from cabinet.pacts.pulls import Board, PullRequest
-    from cabinet.pacts.repairs import Attempt, Ruling
+    from cabinet.pacts.repairs import Attempt, Failing, Reading, Ruling, Weak
     from cabinet.pacts.scm import ScmProtocol
     from cabinet.pacts.tasks import Ran, TasksProtocol
     from cabinet.pacts.threads import Answer, Finding, Thread, Told, TriageItem
@@ -93,6 +93,12 @@ class PromptsProtocol(Protocol):
 
     def cover_gap(self, project: Project, report: str, *, partial: bool) -> Prompt: ...
 
+    # Asked of an agent that did not write the tests a gap bought.
+    def judge_tests(self, project: Project) -> Prompt: ...
+
+    # The tests the judge failed, sent back to the agent that wrote them.
+    def rewrite_tests(self, project: Project, weak: list[Weak]) -> Prompt: ...
+
     # `gate` is the command that reproduces the job here, empty where none does.
     def fix_job(self, project: Project, log: str, *, job: str, gate: str) -> Prompt: ...
 
@@ -122,6 +128,11 @@ class RepairsProtocol(Protocol):
     # What one round of a repair loop comes to: green, given up on, or one
     # more attempt with the asking already written.
     def ruling(self, attempt: Attempt) -> Ruling: ...
+
+    # What the judge's reading comes to: the budget is gone with a weak test
+    # left, or the weak ones go back to be rewritten. Nothing where every test
+    # holds.
+    def judged(self, reading: Reading) -> Failing | None: ...
 
 
 class SizesProtocol(Protocol):

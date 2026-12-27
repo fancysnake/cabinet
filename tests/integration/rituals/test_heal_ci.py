@@ -4,10 +4,11 @@ import json
 
 from vekna.trial import Trial
 
-from cabinet.gates.ritual.vekna.heal.branch import tend
+from cabinet.gates.ritual.vekna.heal.branch import stand_down, tend
 from cabinet.gates.ritual.vekna.heal.ci import (
     close_gap,
     job_gate,
+    judge_tests,
     land_job,
     mend_job,
     pick_job,
@@ -17,6 +18,7 @@ from cabinet.pacts.heal import (
     Chart,
     CloseGap,
     JobGate,
+    JudgeTests,
     LandJob,
     MendJob,
     PickJob,
@@ -28,6 +30,7 @@ from cabinet.pacts.heal import (
 from cabinet.pacts.healing import Work
 from cabinet.pacts.project import Project
 from cabinet.pacts.pulls import Check
+from cabinet.pacts.repairs import Judged, Weak
 from cabinet.specs import MANY_RED
 from tests.conftest import AGENT, commit, watched
 from tests.integration.rituals.falling import falling
@@ -59,6 +62,13 @@ _COVERAGE = "CI=1 mise run diff-cover"
 _MISSING = "Diff Coverage\nMissing lines 3-4"
 _COMMITTED = "[feature abc123] fix\ncommitted\n"
 _SUITE_LOOP = "job_gate-suite"
+_PATCH_LOOP = "close_gap-codecov/patch"
+_FAST_COVERAGE = "mise run test:py:cov:diff"
+_WEAK = Judged(weak=[Weak(test="tests/test_a.py::test_runs", why="asserts nothing")])
+_PROVE_NOTHING = (
+    "the tests written for the coverage gap prove nothing:\n"
+    "- tests/test_a.py::test_runs: asserts nothing"
+)
 
 
 def _on(work: Work, *red: Check) -> Work:
@@ -295,20 +305,23 @@ class TestJobGate:
 
         assert trial.walk(job_gate, spent.to(JobGate)) == spent.stopped_by(
             "`mise run test` is still red:\n1 failed"
-        ).but(run=spent.run.but(seen=["1 failed"])).leaving_red().to(StandDown)
+        ).but(run=spent.run.but(seen=["1 failed"])).to(StandDown)
 
     @staticmethod
     def test_a_stand_down_names_the_checks_left_behind(
         trial: Trial, work: Work
     ) -> None:
         trial.shell.replies(when=_GATE, exit_code=1, stdout="1 failed")
+        trial.shell.replies(when="if git rev-parse*", stdout="stashed\n")
         spent = _on(work, _SUITE, _LINT, _PATCH).but(budgets={_SUITE_LOOP: 3})
 
         stood = trial.walk(job_gate, spent.to(JobGate))
-
         assert isinstance(stood, StandDown)
-        assert not stood.red
-        assert stood.note == "left red behind it: lint, codecov/patch"
+        tended = trial.walk(stand_down, stood)
+
+        assert isinstance(tended, Tend)
+        assert not tended.red
+        assert "left red behind it: lint, codecov/patch" in tended.note
 
 
 class TestCloseGap:
@@ -325,12 +338,16 @@ class TestCloseGap:
         ).charged("close_gap-codecov/patch").to(CloseGap)
         assert "Missing lines 3-4" in trial.coding.prompts[0]
 
+    # The budget is not handed back yet: the judge may send the tests back on
+    # it.
     @staticmethod
-    def test_a_covered_branch_lands(trial: Trial, work: Work) -> None:
+    def test_a_covered_branch_goes_to_the_judge_with_its_budget(
+        trial: Trial, work: Work
+    ) -> None:
         trial.shell.replies(when=_COVERAGE, stdout="Diff Coverage\nTotal: 100%")
-        red = _on(work, _PATCH)
+        bought = _on(work, _PATCH).but(budgets={_PATCH_LOOP: 1})
 
-        assert trial.walk(close_gap, red.to(CloseGap)) == red.to(LandJob)
+        assert trial.walk(close_gap, bought.to(CloseGap)) == bought.to(JudgeTests)
 
     @staticmethod
     def test_a_covered_fast_measurement_spends_the_full_one(
@@ -340,6 +357,98 @@ class TestCloseGap:
         red = _on(work, _PATCH).but(gate="mise run test:py:cov:diff")
 
         assert trial.walk(close_gap, red.to(CloseGap)) == red.but(gate="").to(CloseGap)
+
+
+class TestJudgeTests:
+    # A loop that paid for no attempt bought no test.
+    @staticmethod
+    def test_a_branch_with_no_gap_is_not_judged(trial: Trial, work: Work) -> None:
+        red = _on(work, _PATCH)
+
+        assert trial.walk(judge_tests, red.to(JudgeTests)) == red.to(LandJob)
+        assert not trial.coding.calls
+
+    @staticmethod
+    def test_tests_that_hold_land(trial: Trial, work: Work) -> None:
+        trial.coding.replies(Judged(weak=[]))
+        bought = _on(work, _PATCH).but(budgets={_PATCH_LOOP: 1})
+
+        assert trial.walk(judge_tests, bought.to(JudgeTests)) == bought.to(LandJob)
+        assert trial.coding.calls[0].focus_options.skills == ["heal:judge-tests"]
+
+    @staticmethod
+    def test_a_weak_test_goes_back_on_the_same_budget(trial: Trial, work: Work) -> None:
+        trial.coding.replies(_WEAK)
+        trial.coding.replies("rewritten")
+        bought = _on(work, _PATCH).but(budgets={_PATCH_LOOP: 1})
+
+        assert trial.walk(judge_tests, bought.to(JudgeTests)) == bought.but(
+            gate=_FAST_COVERAGE
+        ).charged(_PATCH_LOOP).to(CloseGap)
+        assert trial.coding.prompts[1].endswith(
+            "The tests:\n\n- tests/test_a.py::test_runs: asserts nothing"
+        )
+
+    @staticmethod
+    def test_a_weak_test_on_a_spent_budget_stands_the_branch_down(
+        trial: Trial, work: Work
+    ) -> None:
+        trial.coding.replies(_WEAK)
+        spent = _on(work, _PATCH).but(budgets={_PATCH_LOOP: 3})
+
+        assert trial.walk(judge_tests, spent.to(JudgeTests)) == spent.stopped_by(
+            _PROVE_NOTHING
+        ).to(StandDown)
+
+    # The judge and the writer never share a session.
+    @staticmethod
+    def test_the_judge_has_a_session_of_its_own(trial: Trial, work: Work) -> None:
+        trial.shell.replies(when=_COVERAGE, stdout=_MISSING)
+        keys = keyed()
+        red = _on(work, _PATCH)
+
+        trial.walk(close_gap, red.to(CloseGap))
+        trial.walk(judge_tests, red.but(budgets={_PATCH_LOOP: 1}).to(JudgeTests))
+
+        assert keys == [
+            "close_gap-codecov/patch-feature",
+            "judge_tests-codecov/patch-feature",
+        ]
+
+    # Nothing was judged, so nothing is held back, and the row says so.
+    @staticmethod
+    def test_an_answer_in_the_wrong_shape_lands_with_a_note(
+        trial: Trial, work: Work
+    ) -> None:
+        trial.coding.replies("no idea, sorry")
+        bought = _on(work, _PATCH).but(budgets={_PATCH_LOOP: 1})
+
+        landed = trial.walk(judge_tests, bought.to(JudgeTests))
+
+        assert isinstance(landed, LandJob)
+        assert landed.note.startswith(
+            "the tests for the coverage gap were not judged: the agent did not answer"
+        )
+
+    @staticmethod
+    def test_a_judge_that_dies_ends_the_cast(trial: Trial, work: Work) -> None:
+        falling()
+        bought = _on(work, _PATCH).but(budgets={_PATCH_LOOP: 1})
+
+        assert trial.walk(judge_tests, bought.to(JudgeTests)) == bought.abandoned(
+            "the agent stopped mid-flight: boom"
+        ).to(Chart)
+
+    @staticmethod
+    def test_a_writer_that_dies_on_the_rewrite_ends_the_cast(
+        trial: Trial, work: Work
+    ) -> None:
+        falling(_WEAK)
+        bought = _on(work, _PATCH).but(budgets={_PATCH_LOOP: 1})
+
+        assert trial.walk(judge_tests, bought.to(JudgeTests)) == bought.abandoned(
+            "the agent stopped mid-flight: boom"
+        ).to(Chart)
 
 
 class TestLandJob:

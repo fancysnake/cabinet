@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning].
 
 ### Added
 
+- The `ci` task judges the tests an agent writes for a coverage gap before
+  it commits them. A second agent, in a session of its own, names each test
+  that would still pass with the covered lines broken. The writer rewrites
+  those tests on the same `--bound`. When the bound is spent and a test is
+  still weak, the branch stands down and the report names the test. A branch
+  with no gap is not judged.
+- The `heal` plugin has a fifth skill, `judge-tests`: the rules the judge
+  follows. Update the plugin with cabinet, because a cast without the skill
+  stops at the judge's call.
 - `agree_fixes` in `[cabinet]` lists file patterns, such as `["*.py"]`. At
   the triage, `answer` takes a proposed fix without asking you when the file
   the thread is on matches a pattern. Every other fix, every reject and every

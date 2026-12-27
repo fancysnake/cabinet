@@ -19,6 +19,11 @@ _OutputT = TypeVar("_OutputT", bound=BaseModel)
 
 
 class FallingAgent(AgentProtocol):
+    # `answered` is what a call asking for its shape gets back, so the death
+    # is the next call's.
+    def __init__(self, answered: BaseModel | None = None) -> None:
+        self._answered = answered
+
     @override
     async def ask(
         self,
@@ -40,14 +45,20 @@ class FallingAgent(AgentProtocol):
         key: str | None = None,
         escalated: bool = False,
     ) -> _OutputT | Fallen | Misread:
+        if isinstance(self._answered, output):
+            return self._answered
         return Fallen(reason="the agent stopped mid-flight: boom")
 
 
 class _Falling(Services):
+    def __init__(self, answered: BaseModel | None) -> None:
+        super().__init__()
+        self._answered = answered
+
     @override
     def agent(self, project: Project, *, attended: bool) -> AgentProtocol:
-        return FallingAgent()
+        return FallingAgent(self._answered)
 
 
-def falling() -> None:
-    bind(_Falling())
+def falling(answered: BaseModel | None = None) -> None:
+    bind(_Falling(answered))

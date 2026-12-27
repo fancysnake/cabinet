@@ -148,7 +148,7 @@ async def _released(work: Work) -> str:
 # is not something to review.
 @step
 async def stand_down(work: StandDown) -> Tend:
-    return work.standing_down(await _released(work)).to(Tend)
+    return work.leaving_red().standing_down(await _released(work)).to(Tend)
 
 
 # `heal.main`'s branch: push it, then open its pull request, which `heal.mine`
