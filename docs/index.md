@@ -11,7 +11,8 @@ overnight drifts: the base moves under it, CI goes red, a reviewer's questions
 sit unanswered. A backlog drifts too: issues pile up untyped, unsized and
 unlinked. The rituals do those chores, and each one is an ordinary program
 whose loop, branches and stopping condition are code you can read. The agent
-is handed one bounded piece of work at a time.
+is handed one task at a time: one goal, and one check that the ritual runs
+when the agent stops.
 
 **The cabinet** is a Claude Code plugin marketplace of skills for the chores
 around a repository that are not worth a ritual: filing an issue that will

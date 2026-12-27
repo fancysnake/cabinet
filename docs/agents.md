@@ -1,8 +1,15 @@
 # Agents
 
-Every agent call in a ritual is one bounded piece of work: resolve this
-conflict, make this task pass, write tests for these lines, answer this
-thread. Every agent has a shell, and cabinet denies it no command.
+Every agent call in a ritual is one task: resolve this conflict, make this
+gate green, write tests for these lines, answer this thread. A task has one
+goal and one check that the ritual runs when the agent stops. It has no size
+limit: a one-line conflict is a task, and so is a gate with forty failures.
+
+Cabinet splits work by kind, not by size. Reading, fixing, reviewing and
+writing are separate calls, and each kind is a [job](#field-rules) with its
+own model and tools.
+
+Every agent has a shell, and cabinet denies it no command.
 
 ## The sandbox is the only boundary
 

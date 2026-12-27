@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning].
   unreadable, and the hosts it reaches. It names the permissions of the forge
   token, asks for a protected base branch, and gives an example fence profile.
 
+### Changed
+
+- The manual states the rule for an agent call as vekna does: one task with
+  one goal and one check, of any size. It says that cabinet splits work by
+  kind, not by size.
+
 ## [9.0.0] - 2026-12-22
 
 ### Added
