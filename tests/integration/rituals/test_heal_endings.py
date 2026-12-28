@@ -67,6 +67,7 @@ from tests.conftest import (
     node,
     page,
     row,
+    surveyed,
     threads_page,
     viewed,
 )
@@ -423,9 +424,7 @@ def _taken(
     )
     trial.shell.replies(when="git config --get-urlmatch*", stdout="!gh auth\n")
     fetches(trial)
-    worn = [{"name": label} for label in labels]
-    trial.shell.replies(when=LIST, stdout=listing(row(7, labels=worn)), always=True)
-    trial.shell.replies(when=VIEW, stdout=viewed(*labels), always=True)
+    surveyed(trial, *labels)
     trial.shell.replies(when=_BEHIND, exit_code=int(behind), always=True)
     trial.shell.replies(when=board(), stdout=checks, always=True)
     trial.shell.replies(when=THREADS, stdout=_NO_THREADS, always=True)

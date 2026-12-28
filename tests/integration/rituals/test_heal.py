@@ -733,11 +733,6 @@ class TestWholeCast:
         ]
 
 
-# The pull request as the forge lists it once the review has labelled it.
-def _relisted(trial: Trial, *labels: str) -> None:
-    trial.shell.replies(when=VIEW, stdout=viewed(*labels))
-
-
 # A branch an attended cast handed the review and nothing else.
 def _reviewed(work: Work) -> Work:
     run = work.run.model_copy(update={"attended": True})
@@ -750,7 +745,7 @@ class TestResurvey:
     def test_the_threads_a_review_left_are_answered_in_the_same_cast(
         trial: Trial, work: Work
     ) -> None:
-        _relisted(trial, "pr::thermo")
+        trial.shell.replies(when=VIEW, stdout=viewed("pr::thermo"))
         trial.shell.replies(when=board(), stdout=_GREEN)
         trial.shell.replies(when=THREADS, stdout=_OPEN)
         reviewed = _reviewed(work)
@@ -763,7 +758,7 @@ class TestResurvey:
     @staticmethod
     @pytest.mark.usefixtures("holds_base")
     def test_a_check_gone_red_comes_with_its_job(trial: Trial, work: Work) -> None:
-        _relisted(trial, "pr::thermo")
+        trial.shell.replies(when=VIEW, stdout=viewed("pr::thermo"))
         trial.shell.replies(when=board(), stdout=_RED)
         trial.shell.replies(when=THREADS, stdout=_NONE)
         reviewed = _reviewed(work)
@@ -779,7 +774,7 @@ class TestResurvey:
     def test_a_check_still_red_after_ci_is_not_carried_forward(
         trial: Trial, work: Work
     ) -> None:
-        _relisted(trial, "pr::thermo")
+        trial.shell.replies(when=VIEW, stdout=viewed("pr::thermo"))
         trial.shell.replies(when=board(), stdout=_RED)
         trial.shell.replies(when=THREADS, stdout=_OPEN)
         reviewed = _reviewed(work).model_copy(update={"taken": ["review", "ci"]})
@@ -795,7 +790,7 @@ class TestResurvey:
     def test_a_task_already_handed_is_not_handed_again(
         trial: Trial, work: Work
     ) -> None:
-        _relisted(trial)
+        trial.shell.replies(when=VIEW, stdout=viewed())
         trial.shell.replies(when=board(), stdout=_GREEN)
         trial.shell.replies(when=THREADS, stdout=_NONE)
         reviewed = _reviewed(work)
@@ -831,7 +826,7 @@ class TestResurvey:
     def test_facts_the_forge_refuses_finish_the_branch(
         trial: Trial, work: Work
     ) -> None:
-        _relisted(trial)
+        trial.shell.replies(when=VIEW, stdout=viewed())
         trial.shell.replies(when=board(), exit_code=1, stderr="502")
 
         transition = trial.walk(resurvey, work.to(Resurvey))

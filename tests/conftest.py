@@ -127,6 +127,13 @@ def viewed(*labels: str, state: str = "OPEN") -> str:
     return json.dumps(row(labels=worn, state=state))
 
 
+# The listing and the single read of pull request 7, both wearing `labels`.
+def surveyed(trial: Trial, *labels: str) -> None:
+    worn = [{"name": label} for label in labels]
+    trial.shell.replies(when=LIST, stdout=listing(row(labels=worn)), always=True)
+    trial.shell.replies(when=VIEW, stdout=viewed(*labels), always=True)
+
+
 # One page of a GraphQL connection, with a cursor to the next where there is one.
 def page(nodes: list[dict[str, object]], cursor: str = "") -> dict[str, object]:
     info = {"hasNextPage": True, "endCursor": cursor} if cursor else _LAST
