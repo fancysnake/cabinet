@@ -83,9 +83,6 @@ _ITEM = TriageItem(
     grounds="read",
     command="",
     proof="ran it with [] and got IndexError",
-    size="small",
-    files=1,
-    risk="low",
     priority="p1",
     action="fix",
     thread="PRRT_1",
@@ -553,7 +550,7 @@ class TestAskTriage:
             answer="it guards the empty case", when="#7 pr 7 — thread 1 of 2\n*"
         )
         trial.decide.answers(
-            answer="", when="#7 pr 7 — thread 2 of 2\n*Action:   file — *"
+            answer="", when="#7 pr 7 — thread 2 of 2\n*Action:  file — *"
         )
         triage = AskTriage(
             work=work,
@@ -579,7 +576,7 @@ class TestAskTriage:
             in transition.prompt.text
         )
         assert transition.threads == [_THREAD, other]
-        assert "Thread:   src/thing.py, raised by me" in transition.prompt.text
+        assert "where: src/thing.py\n" in transition.prompt.text
         assert trial.deltas == []
 
     @staticmethod

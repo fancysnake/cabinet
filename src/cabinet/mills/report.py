@@ -77,70 +77,42 @@ _LAST = (
     "anything else leaves the thread open without a reply."
 )
 
-# Estimate is the longest of the six labels, which spell TRIAGE.
-_LABEL = len("Estimate: ")
+# The longest label.
+_LABEL = len("If left: ")
 _PAD = " " * _LABEL
 
 
 # A label and its value, wrapped lines indented under the value so the label
-# column holds labels only. Each line of the value wraps on its own, so proof
-# that is code or command output keeps its lines. A path longer than the line
-# stays whole: one broken across lines cannot be copied. A blank line keeps its
-# label, which `fill` alone would drop.
+# column holds labels only. A word longer than the line stays whole: a link
+# broken across lines cannot be copied. A blank value keeps its label, which
+# `fill` alone would drop.
 def _row(label: str, value: str) -> str:
-    rows = []
-    for index, line in enumerate(value.splitlines() or [""]):
-        head = f"{label}:".ljust(_LABEL) if index == 0 else _PAD
-        rows.append(
-            fill(
-                line,
-                CARD_WIDTH,
-                initial_indent=head,
-                subsequent_indent=_PAD,
-                break_long_words=False,
-                break_on_hyphens=False,
-            )
-            or head.rstrip()
+    head = f"{label}:".ljust(_LABEL)
+    return (
+        fill(
+            value,
+            CARD_WIDTH,
+            initial_indent=head,
+            subsequent_indent=_PAD,
+            break_long_words=False,
+            break_on_hyphens=False,
         )
-    return "\n".join(rows)
-
-
-# The command has lines to itself, past the card's width when one is longer:
-# a line broken at a space pastes as two commands.
-def _grounds(item: TriageItem) -> str:
-    if item.grounds != "tested" or not item.command:
-        return _row("Grounds", f"{item.grounds} — {item.proof}")
-    ran, *printed = _row("Grounds", f"{item.grounds} — ran\n{item.proof}").splitlines()
-    command = [f"{_PAD}{line}" for line in item.command.splitlines()]
-    return "\n".join([ran, *command, *printed])
-
-
-def _title(text: str) -> str:
-    return f"── {text} ".ljust(CARD_WIDTH, "─")
+        or head.rstrip()
+    )
 
 
 # One thread, for somebody who has forgotten the code and decides from this
-# alone. Plain text, so it reads the same on a terminal, in the TUI and in a
-# chat channel. The six labels spell TRIAGE. Two halves: what the thread said,
-# then what the reading would do, its title naming the action a return key
-# takes. The Action row repeats the verb: `what` holds the reason, and the
-# card also goes to the answer agent, which reads the row, not the title.
-def _card(head: str, item: TriageItem, author: str) -> str:
-    by = f", raised by {author}" if author else ""
-    files = "1 file" if item.files == 1 else f"{item.files} files"
+# alone: what was asked, what leaving it costs, what a return key does. Plain
+# text, so it reads the same on a terminal, in the TUI and in a chat channel.
+# Where the thread is and how the reading knows go to the answer agent only.
+def _card(head: str, item: TriageItem) -> str:
     return "\n".join(
         [
             head,
             "",
-            _title("The thread"),
-            _row("Thread", f"{item.where}{by}"),
             _row("Raised", item.raised),
             _row("If left", item.left),
-            "",
-            _title(f"The reading would {item.action.upper()} it"),
             _row("Action", f"{item.action} — {item.what}"),
-            _grounds(item),
-            _row("Estimate", f"{item.size}, {files}, {item.risk} risk"),
         ]
     )
 
@@ -283,9 +255,8 @@ class Report(ReportProtocol):
     # before the merge is asked first.
     @override
     def cards(
-        self, pull: PullRequest, items: list[TriageItem], threads: list[Thread]
+        self, pull: PullRequest, items: list[TriageItem]
     ) -> list[tuple[TriageItem, str]]:
-        raised = {thread.id: thread.raised_by for thread in threads}
         ordered = sorted(items, key=_priority)
         return [
             (
@@ -293,7 +264,6 @@ class Report(ReportProtocol):
                 _card(
                     f"#{pull.number} {pull.title} — thread {index} of {len(ordered)}",
                     item,
-                    raised[item.thread],
                 ),
             )
             for index, item in enumerate(ordered, start=1)

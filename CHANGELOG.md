@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning].
 
 ### Changed
 
+- The triage card of `answer` has three rows: what the thread asks, what
+  happens if it is left, and the proposed action. All three are in plain
+  words, with no file names and no code. Where the thread is, how the reading
+  knows and the command it ran go to the agent that answers and are not
+  shown. The estimate of size, files and risk is gone.
 - The manual states the rule for an agent call as vekna does: one task with
   one goal and one check, of any size. It says what the check is after a
   repair call and after any other call, and that cabinet splits work by job,

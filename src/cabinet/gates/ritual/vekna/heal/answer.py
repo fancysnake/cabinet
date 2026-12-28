@@ -240,7 +240,7 @@ async def ask_triage(triage: AskTriage) -> AnswerThreads:
     report = services().report
     told: list[Told] = []
     paths = {thread.id: thread.path for thread in triage.threads}
-    for item, card in report.cards(work.pr, triage.items, triage.threads):
+    for item, card in report.cards(work.pr, triage.items):
         if item.action == "fix" and work.run.project.agrees(paths[item.thread]):
             emit_delta(f"fix taken unasked, by agree_fixes: {item.where}")
             agreed, said = True, ""
@@ -254,13 +254,12 @@ async def ask_triage(triage: AskTriage) -> AnswerThreads:
             agreed = report.agreed(said)
         told.append(
             Told(
-                thread=item.thread,
-                card=card,
+                item=item,
                 said=f"{item.action} it, as the reading says" if agreed else said,
             )
         )
     prompt = services().prompts.triage_work(work.run.project, work.pr.number, told)
-    triaged = {one.thread for one in told}
+    triaged = {one.item.thread for one in told}
     threads = [thread for thread in triage.threads if thread.id in triaged]
     return AnswerThreads(
         work=work, prompt=prompt, threads=threads, unsettled=triage.unsettled

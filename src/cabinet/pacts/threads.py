@@ -127,10 +127,10 @@ def remarked(remarks: Sequence[Remark]) -> list[Thread]:
 Priority = Literal["p1", "p2", "p3", "p4"]
 Action = Literal["fix", "reject", "file"]
 Grounds = Literal["tested", "read", "not checked"]
-Size = Literal["small", "medium", "large"]
-Risk = Literal["low", "medium", "high"]
 
 
+# `raised`, `left`, `action` and `what` are the card you decide from. The rest
+# goes to the agent that answers, which has not read the code.
 class TriageItem(BaseModel):
     where: str
     # What the thread itself asked for, in one line. Without it the decision is
@@ -145,14 +145,10 @@ class TriageItem(BaseModel):
     # How the reading knows, and the run or the lines that show it: a verdict
     # nobody ran is worth less than one somebody did, and looks the same.
     grounds: Grounds
-    # What was run, apart from `proof`: the card wraps prose at spaces and
-    # cannot tell a command inside it. Empty when nothing was run.
+    # What was run, apart from `proof`, so it can be run again as it stands.
+    # Empty when nothing was run.
     command: str
     proof: str
-    # What the action costs.
-    size: Size
-    files: int
-    risk: Risk
     # p4 is not a smaller p3: it is the thread that has no work in it at all —
     # already done, no longer true, or simply wrong — sorted out of the way so
     # the reading you go through is only the items worth a decision.
@@ -169,11 +165,10 @@ class TriageNotes(BaseModel):
     items: list[TriageItem]
 
 
-# One triaged thread as you went through it: the card you answered against and
-# what you said.
+# One triaged thread as you went through it: the reading and what you said to
+# it.
 class Told(BaseModel):
-    thread: str
-    card: str
+    item: TriageItem
     said: str
 
 

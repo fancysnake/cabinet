@@ -237,24 +237,15 @@ Attended, the task goes round in batches of `--batch` open threads:
     ```text
     #58 Add the export page — thread 1 of 3
 
-    ── The thread ──────────────────────────────────────────────────────────────────
-    Thread:   src/export.py:41, raised by alice
-    Raised:   stop when the list of rows is empty
-    If left:  an export with no rows crashes instead of saying so, and the page that
-              asked for it shows an error with no reason
-
-    ── The reading would FIX it ────────────────────────────────────────────────────
-    Action:   fix — the loop reads the first row before it checks for one
-    Grounds:  tested — ran
-              mise run test:unit -- tests/unit/test_export.py -k no_rows
-              IndexError: list index out of range
-    Estimate: small, 1 file, low risk
+    Raised:  stop when the list of rows is empty
+    If left: an export with no rows crashes instead of saying so, and the page that
+             asked for it shows an error with no reason
+    Action:  fix — an export with no rows reads a row that is not there
     ```
 
-    The second title names what a return key does. Grounds is `tested`,
-    `read` or `not checked`: whether the reading ran something, only read the
-    code, or did neither. The card wraps its rows at 80 columns, except the
-    command the reading ran: its lines are never broken, so you can copy it.
+    The card is in plain words, with no file names and no code, and wraps at
+    80 columns. Action is what a return key does. The agent that answers also
+    gets where the thread is, how the reading knows, and the command it ran.
 4. **Answer.** Another agent fixes what you said to fix and drafts a reply for
    every item, written for the comment's author: it leaves out what you said
    at the triage and what the agent could not run or verify.
