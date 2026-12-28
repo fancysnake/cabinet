@@ -55,6 +55,7 @@ from tests.conftest import (
     LIST,
     STATUS,
     THREADS,
+    VIEW,
     board,
     comment,
     commit,
@@ -64,6 +65,7 @@ from tests.conftest import (
     page,
     row,
     threads_page,
+    viewed,
 )
 from tests.integration.rituals.falling import falling
 
@@ -1065,6 +1067,9 @@ def _listed(trial: Trial) -> None:
     fetches(trial)
     labels = [{"name": "pr::thermo"}, {"name": "v:guide:done"}]
     trial.shell.replies(when=LIST, stdout=listing(row(7, labels=labels)), always=True)
+    trial.shell.replies(
+        when=VIEW, stdout=viewed("pr::thermo", "v:guide:done"), always=True
+    )
     trial.shell.replies(when=board(), stdout=_GREEN_BOARD, always=True)
 
 

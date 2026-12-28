@@ -50,6 +50,7 @@ from tests.conftest import (
     LIST,
     OVERRUN,
     THREADS,
+    VIEW,
     board,
     comment,
     crowded,
@@ -58,6 +59,7 @@ from tests.conftest import (
     page,
     row,
     threads_page,
+    viewed,
     watched,
 )
 
@@ -733,8 +735,7 @@ class TestWholeCast:
 
 # The pull request as the forge lists it once the review has labelled it.
 def _relisted(trial: Trial, *labels: str) -> None:
-    worn = [{"name": label} for label in labels]
-    trial.shell.replies(when=LIST, stdout=listing(row(7, labels=worn)))
+    trial.shell.replies(when=VIEW, stdout=viewed(*labels))
 
 
 # A branch an attended cast handed the review and nothing else.
@@ -806,15 +807,20 @@ class TestResurvey:
     def test_a_pull_request_no_longer_open_is_finished(
         trial: Trial, work: Work
     ) -> None:
-        trial.shell.replies(when=LIST, stdout=listing())
+        trial.shell.replies(when=VIEW, stdout=viewed(state="MERGED"))
 
-        assert trial.walk(resurvey, work.to(Resurvey)) == work.to(FinishPr)
+        transition = trial.walk(resurvey, work.to(Resurvey))
+
+        assert transition == work.noting("pull request #7 is not open: merged").to(
+            FinishPr
+        )
+        assert LIST not in trial.shell.commands
 
     @staticmethod
-    def test_a_listing_the_forge_refuses_finishes_the_branch(
+    def test_a_read_the_forge_refuses_finishes_the_branch(
         trial: Trial, work: Work
     ) -> None:
-        trial.shell.replies(when=LIST, exit_code=1, stderr="502")
+        trial.shell.replies(when=VIEW, exit_code=1, stderr="502")
 
         transition = trial.walk(resurvey, work.to(Resurvey))
 

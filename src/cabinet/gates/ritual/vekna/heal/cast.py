@@ -283,19 +283,19 @@ async def _surveyed(project: Project, pull: PullRequest) -> Surveyed | Unsurveye
 
 
 # The branch read again once its tasks run out: what they made is work too,
-# as the review's comments are threads to answer. The pull request is listed
-# again for the labels the tasks put on. A task the branch was already handed
-# is not handed to it twice, so a survey that finds nothing new ends it.
+# as the review's comments are threads to answer. The pull request is read
+# again, alone, for the labels the tasks put on; one closed or merged since is
+# a read the forge refuses, which ends the branch. A task the branch was
+# already handed is not handed to it twice, so a survey that finds nothing new
+# ends it.
 @step
 async def resurvey(work: Resurvey) -> Tend | FinishPr:
     project = work.run.project
     try:
-        listing = await services().forge(project).pulls()
+        pull = await services().forge(project).pull(work.pr.number)
     except ForgeError as error:
         return work.noting(str(error)).to(FinishPr)
-    if not (found := services().pulls.numbered(listing.pulls, work.pr.number)):
-        return work.to(FinishPr)
-    row = await _surveyed(project, found[0])
+    row = await _surveyed(project, pull)
     if isinstance(row, Unsurveyed):
         return work.noting(row.note).to(FinishPr)
     todos = [task for task in work.run.worked(row.todos) if task not in work.taken]

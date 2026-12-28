@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning].
   one goal and one check, of any size. It says what the check is after a
   repair call and after any other call, and that cabinet splits work by job,
   not by size.
+- A heal cast that surveys a branch again reads that one pull request, not
+  the list of all your open ones: up to five fewer listings for each branch.
+  When the pull request was closed or merged during the cast, the branch
+  still ends, and its row in the report now says so.
 
 ## [9.0.0] - 2026-12-22
 
