@@ -24,6 +24,11 @@ LIST = (
     f"gh pr list --author @me --state open --limit {PULL_LIMIT} "
     "--json number,title,headRefName,baseRefName,url,updatedAt,labels"
 )
+# One pull request by number: what a branch surveyed again is read with.
+VIEW = (
+    "gh pr view 7 "
+    "--json number,title,headRefName,baseRefName,url,updatedAt,labels,state"
+)
 STATUS = "git status --porcelain"
 HERE = "git rev-parse --abbrev-ref HEAD"
 CHECKOUT = "git -c checkout.defaultRemote=origin checkout feature"
@@ -114,6 +119,19 @@ def fetches(trial: Trial) -> None:
 
 def listing(*rows: dict[str, object]) -> str:
     return json.dumps(list(rows))
+
+
+# What `VIEW` answers: the one pull request, wearing `labels`.
+def viewed(*labels: str, state: str = "OPEN") -> str:
+    worn = [{"name": label} for label in labels]
+    return json.dumps(row(labels=worn, state=state))
+
+
+# The listing and the single read of pull request 7, both wearing `labels`.
+def surveyed(trial: Trial, *labels: str) -> None:
+    worn = [{"name": label} for label in labels]
+    trial.shell.replies(when=LIST, stdout=listing(row(labels=worn)), always=True)
+    trial.shell.replies(when=VIEW, stdout=viewed(*labels), always=True)
 
 
 # One page of a GraphQL connection, with a cursor to the next where there is one.

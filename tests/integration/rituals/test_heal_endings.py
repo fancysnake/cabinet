@@ -58,6 +58,7 @@ from tests.conftest import (
     LIST,
     STATUS,
     THREADS,
+    VIEW,
     board,
     comment,
     commit,
@@ -66,7 +67,9 @@ from tests.conftest import (
     node,
     page,
     row,
+    surveyed,
     threads_page,
+    viewed,
 )
 from tests.integration.rituals.falling import falling
 
@@ -421,8 +424,7 @@ def _taken(
     )
     trial.shell.replies(when="git config --get-urlmatch*", stdout="!gh auth\n")
     fetches(trial)
-    worn = [{"name": label} for label in labels]
-    trial.shell.replies(when=LIST, stdout=listing(row(7, labels=worn)), always=True)
+    surveyed(trial, *labels)
     trial.shell.replies(when=_BEHIND, exit_code=int(behind), always=True)
     trial.shell.replies(when=board(), stdout=checks, always=True)
     trial.shell.replies(when=THREADS, stdout=_NO_THREADS, always=True)
@@ -545,16 +547,16 @@ def _worst_answers(trial: Trial, bound: int) -> None:
 # the review, a base that moved once it is reviewed, red jobs, a thread, and the
 # guide once nothing else is left.
 def _worst_surveys(trial: Trial) -> None:
-    reviewed = [{"name": "pr::thermo"}]
     surveys = [
-        (0, [], _GREEN_BOARD),
-        (1, reviewed, _GREEN_BOARD),
-        (0, reviewed, _RED_JOBS),
-        (0, reviewed, _GREEN_BOARD),
-        (0, reviewed, _GREEN_BOARD),
+        (0, _GREEN_BOARD),
+        (1, _GREEN_BOARD),
+        (0, _RED_JOBS),
+        (0, _GREEN_BOARD),
+        (0, _GREEN_BOARD),
     ]
-    for behind, labels, checks in surveys:
-        trial.shell.replies(when=LIST, stdout=listing(row(7, labels=labels)))
+    trial.shell.replies(when=LIST, stdout=listing(row(7)))
+    trial.shell.replies(when=VIEW, stdout=viewed("pr::thermo"), always=True)
+    for behind, checks in surveys:
         trial.shell.replies(when=_BEHIND, exit_code=behind)
         trial.shell.replies(when=board(), stdout=checks)
 

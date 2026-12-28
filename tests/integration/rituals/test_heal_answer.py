@@ -52,7 +52,6 @@ from cabinet.specs import MANY_THREADS
 from tests.conftest import (
     CHECKOUT,
     HERE,
-    LIST,
     STATUS,
     THREADS,
     board,
@@ -62,7 +61,7 @@ from tests.conftest import (
     listing,
     node,
     page,
-    row,
+    surveyed,
     threads_page,
 )
 from tests.integration.rituals.falling import falling
@@ -1052,16 +1051,15 @@ class TestLandAnswers:
         ).to(SetAside)
 
 
-# The listing and git's preflight, the branch on the forge with one open
-# thread, and the count at the end.
+# The listing, the single read of the pull request and git's preflight, the
+# branch on the forge with one open thread, and the count at the end.
 def _listed(trial: Trial) -> None:
     trial.shell.replies(
         when="git remote get-url origin", stdout="https://github.com/o/r.git\n"
     )
     trial.shell.replies(when="git config --get-urlmatch*", stdout="!gh auth\n")
     fetches(trial)
-    labels = [{"name": "pr::thermo"}, {"name": "v:guide:done"}]
-    trial.shell.replies(when=LIST, stdout=listing(row(7, labels=labels)), always=True)
+    surveyed(trial, "pr::thermo", "v:guide:done")
     trial.shell.replies(when=board(), stdout=_GREEN_BOARD, always=True)
 
 

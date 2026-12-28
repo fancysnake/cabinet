@@ -9,20 +9,12 @@ from vekna.trial import Trial
 from cabinet.links.forge.github import GithubForge
 from cabinet.pacts.forge import ForgeError
 from cabinet.pacts.issues import Issue, Issues, Opened
-from cabinet.pacts.pulls import PULL_LIMIT, Board, Check, PullRequest
+from cabinet.pacts.pulls import Board, Check, PullRequest
 from cabinet.pacts.threads import ITEM, Comment, Finding, Posted, Thread, settles
-from tests.conftest import comment, drive, node, page, threads_page
+from tests.conftest import LIST, VIEW, comment, drive, node, page, threads_page
 
 _FORGE = GithubForge()
 
-_LIST = (
-    f"gh pr list --author @me --state open --limit {PULL_LIMIT} "
-    "--json number,title,headRefName,baseRefName,url,updatedAt,labels"
-)
-_VIEW = (
-    "gh pr view 7 "
-    "--json number,title,headRefName,baseRefName,url,updatedAt,labels,state"
-)
 _BOARD = (
     "gh api 'repos/{owner}/{repo}/commits/feature/check-runs?per_page=100'"
     " --paginate --slurp"
@@ -101,7 +93,7 @@ class TestPulls:
     @staticmethod
     def test_the_listing_is_read_into_pull_requests(trial: Trial) -> None:
         trial.shell.replies(
-            when=_LIST, stdout=json.dumps([_row(7, labels=[{"name": "pr::wait"}])])
+            when=LIST, stdout=json.dumps([_row(7, labels=[{"name": "pr::wait"}])])
         )
 
         assert drive(trial, _FORGE.pulls).pulls == [
@@ -115,12 +107,12 @@ class TestPulls:
                 labels=["pr::wait"],
             )
         ]
-        assert trial.shell.commands == [_LIST]
+        assert trial.shell.commands == [LIST]
 
     @staticmethod
     def test_more_than_a_hundred_are_listed_whole(trial: Trial) -> None:
         trial.shell.replies(
-            when=_LIST, stdout=json.dumps([_row(number) for number in range(1, 151)])
+            when=LIST, stdout=json.dumps([_row(number) for number in range(1, 151)])
         )
 
         listed = drive(trial, _FORGE.pulls)
@@ -133,21 +125,21 @@ class TestPulls:
     @staticmethod
     def test_a_listing_that_hit_the_limit_says_it_was_cut_short(trial: Trial) -> None:
         trial.shell.replies(
-            when=_LIST, stdout=json.dumps([_row(number) for number in range(1, 1001)])
+            when=LIST, stdout=json.dumps([_row(number) for number in range(1, 1001)])
         )
 
         assert drive(trial, _FORGE.pulls).truncated
 
     @staticmethod
     def test_a_gh_that_will_not_answer(trial: Trial) -> None:
-        trial.shell.replies(when=_LIST, exit_code=1, stderr="not logged in")
+        trial.shell.replies(when=LIST, exit_code=1, stderr="not logged in")
 
         with pytest.raises(ForgeError, match=r"could not list.*not logged in"):
             drive(trial, _FORGE.pulls)
 
     @staticmethod
     def test_a_listing_that_will_not_parse(trial: Trial) -> None:
-        trial.shell.replies(when=_LIST, stdout="[{}]")
+        trial.shell.replies(when=LIST, stdout="[{}]")
 
         with pytest.raises(ForgeError, match="unreadable"):
             drive(trial, _FORGE.pulls)
@@ -156,7 +148,7 @@ class TestPulls:
 class TestPull:
     @staticmethod
     def test_an_open_pull_request_is_read_whoever_opened_it(trial: Trial) -> None:
-        trial.shell.replies(when=_VIEW, stdout=json.dumps(_row(7, state="OPEN")))
+        trial.shell.replies(when=VIEW, stdout=json.dumps(_row(7, state="OPEN")))
 
         assert drive(trial, lambda: _FORGE.pull(7)) == PullRequest(
             number=7,
@@ -166,19 +158,19 @@ class TestPull:
             base="main",
             updated_at="2026-08-01T22:00:00Z",
         )
-        assert trial.shell.commands == [_VIEW]
+        assert trial.shell.commands == [VIEW]
 
     @staticmethod
     @pytest.mark.parametrize("state", ["CLOSED", "MERGED"])
     def test_one_that_is_not_open_is_refused(trial: Trial, state: str) -> None:
-        trial.shell.replies(when=_VIEW, stdout=json.dumps(_row(7, state=state)))
+        trial.shell.replies(when=VIEW, stdout=json.dumps(_row(7, state=state)))
 
         with pytest.raises(ForgeError, match=f"#7 is not open: {state.lower()}"):
             drive(trial, lambda: _FORGE.pull(7))
 
     @staticmethod
     def test_one_the_forge_does_not_have(trial: Trial) -> None:
-        trial.shell.replies(when=_VIEW, exit_code=1, stderr="no pull requests found")
+        trial.shell.replies(when=VIEW, exit_code=1, stderr="no pull requests found")
 
         with pytest.raises(
             ForgeError, match=r"could not read pull request #7.*no pull"
@@ -187,7 +179,7 @@ class TestPull:
 
     @staticmethod
     def test_an_answer_that_will_not_parse(trial: Trial) -> None:
-        trial.shell.replies(when=_VIEW, stdout="{}")
+        trial.shell.replies(when=VIEW, stdout="{}")
 
         with pytest.raises(ForgeError, match="a pull request this could not read"):
             drive(trial, lambda: _FORGE.pull(7))
