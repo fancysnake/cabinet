@@ -30,6 +30,16 @@ and this project adheres to [Semantic Versioning].
 
 ### Changed
 
+- The review agent and `identify` run with nobody attending, and they no
+  longer read a stranger's text. The review agent gets only the comments that
+  you, a bot or a collaborator wrote. `identify` leaves out an issue assigned
+  to you that anyone else opened. The report says how many comments were left
+  out and names each such issue. A collaborator can write to the repository:
+  on GitLab, a project member at Developer or above.
+- No agent is given text the forge's page does not show: an HTML comment in a
+  thread or an issue, or a comment hidden on GitHub. The triage in `answer`
+  still reads every author's threads.
+- `identify` reads `bots` from `[cabinet]`.
 - The triage card of `answer` has three rows: what the thread asks, what
   happens if it is left, and the proposed action. All three are in plain
   words, with no file names and no code. Where the thread is, how the reading

@@ -17,7 +17,8 @@ its issue's row, and the cast goes on — unless the forge refused every write
 on a page.
 
 The issue bodies are somebody's words, so they go to the agent fenced as data,
-the same as review threads.
+the same as review threads. An issue nobody the project knows opened does not
+go to it at all, and is rowed as left out.
 """
 
 from collections.abc import Awaitable
@@ -54,9 +55,22 @@ async def gather(identifying: Gather) -> Tally | Leaf:
         listed = backlog.merged(await services().forge(identifying.project).issues())
     except ForgeError as error:
         return identifying.but(stopped=str(error)).to(Tally)
-    return identifying.but(
-        queue=backlog.unidentified(listed.issues), truncated=listed.truncated
-    ).to(Leaf)
+    queue = backlog.unidentified(listed.issues)
+    bots = identifying.project.bots
+    # An issue nobody the project knows opened is rowed and never queued: the
+    # agent reads the queue with nobody attending.
+    outside: list[Identification] = [
+        Left(number=one.number, outcome="outside")
+        for one in queue
+        if not one.known(bots)
+    ]
+    return (
+        identifying.rowed(outside)
+        .but(
+            queue=[one for one in queue if one.known(bots)], truncated=listed.truncated
+        )
+        .to(Leaf)
+    )
 
 
 # Take the next page.

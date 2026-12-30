@@ -133,9 +133,20 @@ class _Listed(BaseModel):
     # Null on an issue opened without one.
     description: str | None = None
     labels: list[str] = []
+    author: _Author = _Author()
 
+
+# One project member and their access level: 30 is Developer, the lowest that
+# pushes.
+class _Member(BaseModel):
+    id: int
+    access_level: int = 0
+
+
+_DEVELOPER = 30
 
 _LISTED: TypeAdapter[list[_Listed]] = TypeAdapter(list[_Listed])
+_MEMBERS: TypeAdapter[list[_Member]] = TypeAdapter(list[_Member])
 _LINKED: TypeAdapter[list[_Linked]] = TypeAdapter(list[_Linked])
 _MERGE_REQUEST: TypeAdapter[_MergeRequest] = TypeAdapter(_MergeRequest)
 _VIEWED: TypeAdapter[_Viewed] = TypeAdapter(_Viewed)
@@ -205,14 +216,39 @@ def _pull(found: _MergeRequest) -> PullRequest:
     )
 
 
-def _issue(found: _Listed) -> Issue:
+def _issue(found: _Listed, writers: set[int]) -> Issue:
     return Issue(
         number=found.iid,
         title=found.title,
         url=found.web_url,
         body=found.description or "",
         labels=found.labels,
+        author=found.author.username,
+        collaborator=found.author.id in writers,
     )
+
+
+# Which of `authors` can write to the project: members at Developer or
+# above, inherited ones included. GitLab says so about nobody on a note or an
+# issue, so the members are listed, and only when somebody with an id is
+# asked about. A refusal is nobody.
+async def _writers(authors: Sequence[_Author]) -> set[int]:
+    if not (asked_about := {one.id for one in authors if one.id is not None}):
+        return set()
+    try:
+        members = await _pages(
+            _MEMBERS,
+            f"projects/:id/members/all?per_page={_PAGE}",
+            "glab could not list the members",
+            "members",
+        )
+    except ForgeError:
+        return set()
+    return {
+        one.id
+        for one in members
+        if one.access_level >= _DEVELOPER and one.id in asked_about
+    }
 
 
 def _check(found: _Status) -> Check:
@@ -229,7 +265,9 @@ def _check(found: _Status) -> Check:
 
 # A discussion is a review thread when its first note can be resolved; the
 # rest are system notes and plain remarks, which nobody triages.
-def _thread(found: _Discussion, me: int, bots: Sequence[str]) -> Thread | None:
+def _thread(
+    found: _Discussion, me: int, bots: Sequence[str], writers: set[int]
+) -> Thread | None:
     if not found.notes or not found.notes[0].resolvable:
         return None
     first = found.notes[0]
@@ -246,6 +284,7 @@ def _thread(found: _Discussion, me: int, bots: Sequence[str]) -> Thread | None:
                 body=note.body,
                 mine=note.author.id == me,
                 bot=note.author.username in bots,
+                collaborator=note.author.id in writers,
             )
             for note in found.notes
         ],
@@ -457,7 +496,15 @@ class GitlabForge(ForgeProtocol):
             "glab could not read the discussions",
             "discussions",
         )
-        read = (_thread(one, me.id, bots) for one in found)
+        others = [
+            note.author
+            for one in found
+            if one.notes and one.notes[0].resolvable
+            for note in one.notes
+            if note.author.id != me.id and note.author.username not in bots
+        ]
+        writers = await _writers(others)
+        read = (_thread(one, me.id, bots, writers) for one in found)
         held = [thread for thread in read if thread is not None]
         at = await _read(
             _LOCATED,
@@ -599,9 +646,13 @@ class GitlabForge(ForgeProtocol):
     async def issues(self) -> Issues:
         authored = await _issue_rows("created_by_me")
         assigned = await _issue_rows("assigned_to_me")
+        yours = {row.iid for row in authored}
+        writers = await _writers(
+            [row.author for row in assigned if row.iid not in yours]
+        )
         return Issues(
-            authored=[_issue(row) for row in authored],
-            assigned=[_issue(row) for row in assigned],
+            authored=[_issue(row, writers) for row in authored],
+            assigned=[_issue(row, writers) for row in assigned],
             # A full page may be a short page, as it is for the board: what is
             # past it is not asked for, so the cast never sees it.
             truncated=max(len(authored), len(assigned)) >= _PAGE,

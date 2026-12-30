@@ -25,6 +25,27 @@ any file the user can read. The prompts that carry other people's text
 in the repository, but a prompt is an instruction, and the text it fences is
 written by other people.
 
+Before a prompt is built, the ritual removes two kinds of that text:
+
+- **Hidden text**, from every prompt that carries a thread or an issue: an
+  HTML comment, which the forge's page does not show, and on GitHub a comment
+  somebody hid.
+- **A stranger's text**, from the two agents nobody attends. The review agent
+  gets only the comments that you, a bot or a collaborator wrote. `identify`
+  gets only the issues that one of those opened. A bot is an app, where the
+  forge says so, or a login in `bots`. A collaborator is someone who can write
+  to the repository: an owner, an organization member or a collaborator on
+  GitHub, and a project member at Developer or above on GitLab. Where the
+  forge will not say, the author counts as a stranger. The report says how
+  many comments or issues were left out.
+
+The triage in `answer` is attended, so its agent still reads every author's
+threads, and you get a card for each. The log of a CI job goes to its agent
+whole: a log has no author, and the forge shows all of it.
+
+The filter makes the text shorter and does not make it safe. A collaborator's
+account can be taken over, and visible text can carry an instruction too.
+
 The sandbox the cast runs in, such as
 [fence](https://github.com/fencesandbox/fence), is what bounds both the paths an
 agent reaches and the commands it runs. Run every cast, attended or not, inside one.

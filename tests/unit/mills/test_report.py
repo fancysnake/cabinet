@@ -375,6 +375,19 @@ class TestIdentify:
             "  #7: the agent did not answer for it"
         )
 
+    # Counted with the rest, so the heading says how many the agent was kept
+    # from as well as how many it read.
+    @staticmethod
+    def test_an_issue_kept_from_the_agent_is_rowed_and_counted() -> None:
+        identifying = Identifying(
+            project=Project(), identified=[Left(number=8, outcome="outside")]
+        )
+
+        assert _REPORT.identify(identifying) == (
+            "identify — 1 issues\n"
+            "  #8: left out: not opened by you, a named bot or a collaborator"
+        )
+
     # The page taken up and the rows saying what became of it are written
     # here, in one shape, so the two lists read as one.
     @staticmethod

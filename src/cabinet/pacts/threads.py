@@ -19,6 +19,15 @@ class Comment(BaseModel):
     # Written by an app, where the forge says so (GitHub does, GitLab does
     # not), or by a login `bots` names.
     bot: bool = False
+    # Written by someone the forge says can write to the repository.
+    collaborator: bool = False
+    # Hidden on the forge's page, where the forge can hide one (GitHub can).
+    hidden: bool = False
+
+    # Written by you, a bot or a collaborator: anyone else can comment too.
+    @property
+    def known(self) -> bool:
+        return self.mine or self.bot or self.collaborator
 
 
 # Hidden in what `answer` posts, so the forge records how far a round got:
@@ -122,6 +131,23 @@ def remarked(remarks: Sequence[Remark]) -> list[Thread]:
         for one in mine
         if ITEM in one.body
     ]
+
+
+# The threads as an agent nobody attends reads them, and how many comments
+# were left out: one stays when somebody the project knows wrote it and the
+# forge shows it. A thread with no comment left is left out whole. Only the
+# agent's reading: the survey and the triage count every thread.
+def screened(threads: Sequence[Thread]) -> tuple[list[Thread], int]:
+    kept: list[Thread] = []
+    for thread in threads:
+        comments: dict[str, list[Comment]] = {
+            "comments": [one for one in thread.comments if one.known and not one.hidden]
+        }
+        kept.append(thread.model_copy(update=comments))
+    left = sum(len(one.comments) for one in threads) - sum(
+        len(one.comments) for one in kept
+    )
+    return [one for one in kept if one.comments], left
 
 
 Priority = Literal["p1", "p2", "p3", "p4"]

@@ -25,6 +25,7 @@ _WAITING = "waiting for you, cast without --unattended:"
 _LEFT = {
     "missed": "the agent did not answer for it",
     "stopped": "on the page the cast stopped on; nothing was put on it",
+    "outside": "left out: not opened by you, a named bot or a collaborator",
 }
 
 

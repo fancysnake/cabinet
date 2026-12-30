@@ -27,6 +27,7 @@ _DISCUSSIONS = (
 )
 _SECOND = "glab api 'projects/:id/merge_requests/7/discussions?per_page=100&page=2'"
 _USER = "glab api user"
+_MEMBERS = "glab api 'projects/:id/members/all?per_page=100&page=1'"
 _STATUSES = (
     "glab api 'projects/:id/repository/commits/feature/statuses?per_page=100&page=1'"
 )
@@ -358,10 +359,63 @@ class TestThreads:
         trial.shell.replies(
             when=_DISCUSSIONS, stdout=json.dumps([{"id": "d1", "notes": notes}])
         )
+        trial.shell.replies(when=_MEMBERS, stdout="[]")
 
         [thread] = drive(trial, lambda: _FORGE.threads(7, []))
 
         assert [comment.mine for comment in thread.comments] == [True, False, False]
+
+    # GitLab says of nobody on a note that they can push, so the members are
+    # listed: Developer and above can.
+    @staticmethod
+    def test_a_note_by_a_developer_is_a_collaborator_s(trial: Trial) -> None:
+        _logged_in(trial)
+        _located(trial)
+        notes = [
+            {"id": 101, "author": {"id": 2, "username": "dev"}, "resolvable": True},
+            {"id": 102, "author": {"id": 3, "username": "reporter"}},
+            {"id": 103, "author": {"id": 4, "username": "stranger"}},
+        ]
+        trial.shell.replies(
+            when=_DISCUSSIONS, stdout=json.dumps([{"id": "d1", "notes": notes}])
+        )
+        members = [{"id": 2, "access_level": 30}, {"id": 3, "access_level": 20}]
+        trial.shell.replies(when=_MEMBERS, stdout=json.dumps(members))
+
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
+
+        assert [one.collaborator for one in thread.comments] == [True, False, False]
+
+    # What glab will not vouch for is not vouched for here.
+    @staticmethod
+    def test_members_glab_will_not_list_vouch_for_nobody(trial: Trial) -> None:
+        _logged_in(trial)
+        _located(trial)
+        notes = [{"id": 101, "author": {"id": 2}, "resolvable": True}]
+        trial.shell.replies(
+            when=_DISCUSSIONS, stdout=json.dumps([{"id": "d1", "notes": notes}])
+        )
+        trial.shell.replies(when=_MEMBERS, exit_code=1, stderr="403")
+
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
+
+        assert not thread.comments[0].collaborator
+
+    @staticmethod
+    def test_threads_only_you_and_a_bot_wrote_on_cost_no_listing(trial: Trial) -> None:
+        _logged_in(trial)
+        _located(trial)
+        notes = [
+            {"id": 101, "author": {"id": 1, "username": "me"}, "resolvable": True},
+            {"id": 102, "author": {"id": 5, "username": "alice"}},
+        ]
+        trial.shell.replies(
+            when=_DISCUSSIONS, stdout=json.dumps([{"id": "d1", "notes": notes}])
+        )
+
+        drive(trial, lambda: _FORGE.threads(7, ["alice"]))
+
+        assert _MEMBERS not in trial.shell.commands
 
     @staticmethod
     def test_a_user_with_no_id_stops_the_link(trial: Trial) -> None:
@@ -964,6 +1018,21 @@ class TestIssues:
             ],
         )
         assert trial.shell.commands == [_AUTHORED, _ASSIGNED]
+
+    @staticmethod
+    def test_an_issue_a_developer_opened_is_a_collaborator_s(trial: Trial) -> None:
+        theirs = _listed(2, author={"id": 2, "username": "dev"})
+        other = _listed(3, author={"id": 4, "username": "stranger"})
+        trial.shell.replies(when=_AUTHORED, stdout="[]")
+        trial.shell.replies(when=_ASSIGNED, stdout=json.dumps([theirs, other]))
+        trial.shell.replies(
+            when=_MEMBERS, stdout=json.dumps([{"id": 2, "access_level": 40}])
+        )
+
+        assigned = drive(trial, _FORGE.issues).assigned
+
+        assert [one.author for one in assigned] == ["dev", "stranger"]
+        assert [one.collaborator for one in assigned] == [True, False]
 
     # A full page may be a short page, as it is for the board.
     @staticmethod

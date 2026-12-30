@@ -26,11 +26,11 @@ from cabinet.rituals.identify import identify
 
 _AUTHORED = (
     "gh issue list --author @me --state open --limit 200"
-    " --json number,title,url,body,labels"
+    " --json number,title,url,body,labels,author"
 )
 _ASSIGNED = (
     "gh issue list --assignee @me --state open --limit 200"
-    " --json number,title,url,body,labels"
+    " --json number,title,url,body,labels,author"
 )
 
 
@@ -78,6 +78,26 @@ class TestGather:
         assert isinstance(transition, Leaf)
         assert [one.number for one in transition.queue] == [2, 3]
         assert not transition.truncated
+
+    # Anyone can assign you an issue they wrote, and nobody attends the agent
+    # that reads the queue. An app's is read; a stranger's is rowed instead.
+    @staticmethod
+    def test_an_issue_a_stranger_opened_is_rowed_and_not_queued(
+        trial: Trial, project: Project
+    ) -> None:
+        stranger = _row(2) | {"author": {"login": "stranger"}}
+        app = _row(3) | {"author": {"login": "app/renovate", "is_bot": True}}
+        trial.shell.replies(when=_AUTHORED, stdout="[]")
+        trial.shell.replies(when=_ASSIGNED, stdout=json.dumps([stranger, app]))
+        trial.shell.replies(
+            when="gh api repos/*/collaborators/stranger/permission*", stdout="read\n"
+        )
+
+        transition = trial.walk(gather, Gather(project=project))
+
+        assert isinstance(transition, Leaf)
+        assert [one.number for one in transition.queue] == [3]
+        assert transition.identified == [Left(number=2, outcome="outside")]
 
     # A backlog the forge would not list the end of: the queue is what was
     # seen, and the cast says so rather than reading it as the whole of it.
