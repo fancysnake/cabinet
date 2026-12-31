@@ -438,6 +438,16 @@ class TestThreads:
         assert '.user.login == "me"' in trial.shell.commands[-1]
 
     @staticmethod
+    def test_a_plain_comment_gh_says_is_minimized_is_hidden(trial: Trial) -> None:
+        trial.shell.replies(when=_GRAPHQL, stdout=threads_page(page([])))
+        _remarks(trial, _remark(_ITEM_URL, _ITEM) | {"hidden": True})
+
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
+
+        assert thread.comments[0].hidden
+        assert "hidden: (.minimized != null)" in trial.shell.commands[-1]
+
+    @staticmethod
     def test_plain_comments_in_the_wrong_shape_are_said(trial: Trial) -> None:
         trial.shell.replies(when=_GRAPHQL, stdout=threads_page(page([])))
         trial.shell.replies(when=_USER, stdout="me\n")

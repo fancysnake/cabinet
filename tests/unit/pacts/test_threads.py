@@ -125,6 +125,15 @@ class TestRemarked:
     def test_a_comment_without_the_mark_is_not_a_review_item() -> None:
         assert remarked([_mine("## Quality review\n\nfine")]) == []
 
+    @staticmethod
+    def test_a_hidden_review_item_is_an_open_thread_with_a_hidden_comment() -> None:
+        item = Remark(ref=_URL, author="me", body=_ITEM, mine=True, hidden=True)
+
+        [thread] = remarked([item])
+
+        assert not thread.resolved
+        assert thread.comments[0].hidden
+
     # One URL is the start of another: `…-12` opens `…-123`.
     @staticmethod
     def test_a_reply_settling_a_longer_reference_settles_nothing() -> None:

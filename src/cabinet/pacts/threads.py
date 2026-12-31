@@ -104,6 +104,7 @@ class Remark(BaseModel):
     author: str
     body: str
     mine: bool = False
+    hidden: bool = False
 
 
 # Hidden in every item the review posts, so a plain comment is known for one
@@ -126,7 +127,15 @@ def remarked(remarks: Sequence[Remark]) -> list[Thread]:
             id=one.ref,
             resolved=any(settles(one.ref) in other.body for other in mine),
             plain=True,
-            comments=[Comment(id=one.ref, author=one.author, body=one.body, mine=True)],
+            comments=[
+                Comment(
+                    id=one.ref,
+                    author=one.author,
+                    body=one.body,
+                    mine=True,
+                    hidden=one.hidden,
+                )
+            ],
         )
         for one in mine
         if ITEM in one.body

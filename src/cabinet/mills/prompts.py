@@ -336,11 +336,12 @@ def _item(told: Told) -> str:
 # An HTML comment renders as nothing on the forge's page, and one never
 # closed hides the rest of the text. Code is shown as written, a comment
 # opener in it included, so a fenced block or a code span is matched first and
-# kept. A fence starts a line and ends on a line of backticks at least as long;
-# a span is one line with equal backtick runs at both ends, the opener not
-# escaped. A fence never closed is no code here, which errs toward cutting.
+# kept. A fence starts a line, has no backtick after its opening run, and ends
+# on a line of backticks at least as long; a span is one line with equal
+# backtick runs at both ends, the opener not escaped. A fence never closed is
+# no code here, which errs toward cutting.
 _UNSEEN = re.compile(
-    r"(^(`{3,})[^\n]*\n.*?^\2`*[ \t]*$|(?<![\\`])(`+)(?!`)[^\n]*?(?<![`\\])\3(?!`))"
+    r"(^(`{3,})[^`\n]*\n.*?^\2`*[ \t\r]*$|(?<![\\`])(`+)(?!`)[^\n]*?(?<![`\\])\3(?!`))"
     r"|<!--.*?(?:-->|\Z)",
     flags=re.DOTALL | re.MULTILINE,
 )

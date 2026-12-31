@@ -501,7 +501,8 @@ async def _remarks(number: int) -> list[Remark]:
     mine = f".user.login == {json.dumps(await _login())}"
     shaped = (
         '.[] | {ref: .html_url, author: (.user.login // ""),'
-        f' body: (.body // ""), mine: ({mine})}}'
+        f' body: (.body // ""), mine: ({mine}),'
+        " hidden: (.minimized != null)}"
     )
     found = await asked(
         f"gh api repos/{{owner}}/{{repo}}/issues/{number}/comments --paginate"
