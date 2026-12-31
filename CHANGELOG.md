@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
-## [9.1.0] - 2026-12-31
+## [10.0.0] - 2026-12-31
 
 ### Added
 
@@ -16,8 +16,7 @@ and this project adheres to [Semantic Versioning].
   the covered lines broken. The writer rewrites those tests on the same
   `--bound`. When the bound is spent and a test is still weak, the branch
   stands down and the report names the test.
-- The `heal` plugin has a fifth skill, `judge-tests`. Update the plugin with
-  cabinet, because a cast without the skill stops at the judge's call.
+- The `heal` plugin has a fifth skill, `judge-tests`.
 - `agree_fixes` in `[cabinet]` lists file patterns, such as `["*.py"]`. At
   the triage, `answer` takes a proposed fix without asking you when the file
   the thread is on matches a pattern. Every other fix, every reject and every
@@ -26,6 +25,9 @@ and this project adheres to [Semantic Versioning].
 
 ### Changed
 
+- **Breaking:** the `ci` task needs the `judge-tests` skill of the `heal`
+  plugin. Update the plugin with cabinet. A cast with an older plugin stops
+  at the judge's call and names the missing skill.
 - The triage card of `answer` has three rows: what the thread asks, what
   happens if it is left, and the proposed action. All three are in plain
   words, with no file names and no code. The estimate of size, files and
@@ -596,8 +598,8 @@ and this project adheres to [Semantic Versioning].
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
 
 <!-- Versions -->
-[unreleased]: https://github.com/fancysnake/cabinet/compare/v9.1.0...HEAD
-[9.1.0]: https://github.com/fancysnake/cabinet/compare/v9.0.0...v9.1.0
+[unreleased]: https://github.com/fancysnake/cabinet/compare/v10.0.0...HEAD
+[10.0.0]: https://github.com/fancysnake/cabinet/compare/v9.0.0...v10.0.0
 [9.0.0]: https://github.com/fancysnake/cabinet/compare/v8.2.0...v9.0.0
 [8.2.0]: https://github.com/fancysnake/cabinet/compare/v8.1.0...v8.2.0
 [8.1.0]: https://github.com/fancysnake/cabinet/compare/v8.0.0...v8.1.0
