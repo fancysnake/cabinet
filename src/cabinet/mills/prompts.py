@@ -334,16 +334,19 @@ def _item(told: Told) -> str:
 
 
 # An HTML comment renders as nothing on the forge's page, and one never
-# closed hides the rest of the text.
-_UNSEEN = re.compile(r"<!--.*?(?:-->|\Z)", flags=re.DOTALL)
+# closed hides the rest of the text. Code is shown as written, a comment
+# opener in it included, so a fenced block or a code span is matched first and
+# kept. A fence never closed is no code here, which errs toward cutting.
+_UNSEEN = re.compile(r"(```.*?```|`[^`\n]*`)|<!--.*?(?:-->|\Z)", flags=re.DOTALL)
 
 
 # The text as the forge's page shows it: an agent is not handed words that
 # whoever reads the page cannot see.
-# shortcut: also cuts a comment inside a code block, which the page shows;
-# parse the markdown when a review of HTML loses lines it needs.
+# shortcut: code is found by backticks, not by parsing the markdown, so an
+# indented code block is cut like any text; parse it when a review of HTML
+# loses lines it needs.
 def _seen(text: str) -> str:
-    return _UNSEEN.sub("", text)
+    return _UNSEEN.sub(r"\1", text)
 
 
 def _issue(issue: Issue) -> str:

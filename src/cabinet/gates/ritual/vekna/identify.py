@@ -51,26 +51,18 @@ _T = TypeVar("_T")
 @step
 async def gather(identifying: Gather) -> Tally | Leaf:
     backlog = services().backlog
+    project = identifying.project
     try:
-        listed = backlog.merged(await services().forge(identifying.project).issues())
+        listed = backlog.merged(await services().forge(project).issues(project.bots))
     except ForgeError as error:
         return identifying.but(stopped=str(error)).to(Tally)
-    queue = backlog.unidentified(listed.issues)
-    bots = identifying.project.bots
+    read, outside = backlog.split(backlog.unidentified(listed.issues))
     # An issue nobody the project knows opened is rowed and never queued: the
     # agent reads the queue with nobody attending.
-    outside: list[Identification] = [
-        Left(number=one.number, outcome="outside")
-        for one in queue
-        if not one.known(bots)
+    left: list[Identification] = [
+        Left(number=one.number, outcome="outside") for one in outside
     ]
-    return (
-        identifying.rowed(outside)
-        .but(
-            queue=[one for one in queue if one.known(bots)], truncated=listed.truncated
-        )
-        .to(Leaf)
-    )
+    return identifying.rowed(left).but(queue=read, truncated=listed.truncated).to(Leaf)
 
 
 # Take the next page.

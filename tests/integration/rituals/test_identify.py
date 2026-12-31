@@ -99,6 +99,23 @@ class TestGather:
         assert [one.number for one in transition.queue] == [3]
         assert transition.identified == [Left(number=2, outcome="outside")]
 
+    # The project's own list of apps reaches the listing, so a login on it is
+    # read without a permission lookup.
+    @staticmethod
+    def test_an_issue_a_configured_bot_opened_is_queued(
+        trial: Trial, project: Project
+    ) -> None:
+        bot = _row(2) | {"author": {"login": "dependabot"}}
+        trial.shell.replies(when=_AUTHORED, stdout="[]")
+        trial.shell.replies(when=_ASSIGNED, stdout=json.dumps([bot]))
+        bots = project.model_copy(update={"bots": ["dependabot"]})
+
+        transition = trial.walk(gather, Gather(project=bots))
+
+        assert isinstance(transition, Leaf)
+        assert [one.number for one in transition.queue] == [2]
+        assert trial.shell.commands == [_AUTHORED, _ASSIGNED]
+
     # A backlog the forge would not list the end of: the queue is what was
     # seen, and the cast says so rather than reading it as the whole of it.
     @staticmethod

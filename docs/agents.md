@@ -34,10 +34,10 @@ Before a prompt is built, the ritual removes two kinds of that text:
   gets only the comments that you, a bot or a collaborator wrote. `identify`
   gets only the issues that one of those opened. A bot is an app, where the
   forge says so, or a login in `bots`. A collaborator is someone who can write
-  to the repository: an owner, an organization member or a collaborator on
-  GitHub, and a project member at Developer or above on GitLab. Where the
-  forge will not say, the author counts as a stranger. The report says how
-  many comments or issues were left out.
+  to the repository: on GitHub, a user with admin or write permission, asked
+  for once per author, and on GitLab a project member at Developer or above.
+  Where the forge will not say, the author counts as a stranger. The report
+  says how many comments or issues were left out.
 
 The triage in `answer` is attended, so its agent still reads every author's
 threads, and you get a card for each. The log of a CI job goes to its agent

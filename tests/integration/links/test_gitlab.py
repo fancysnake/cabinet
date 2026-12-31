@@ -1006,7 +1006,7 @@ class TestIssues:
             labels=["S"],
         )
 
-        assert drive(trial, _FORGE.issues) == Issues(
+        assert drive(trial, lambda: _FORGE.issues([])) == Issues(
             authored=[read],
             assigned=[
                 read,
@@ -1029,10 +1029,25 @@ class TestIssues:
             when=_MEMBERS, stdout=json.dumps([{"id": 2, "access_level": 40}])
         )
 
-        assigned = drive(trial, _FORGE.issues).assigned
+        assigned = drive(trial, lambda: _FORGE.issues([])).assigned
 
         assert [one.author for one in assigned] == ["dev", "stranger"]
         assert [one.collaborator for one in assigned] == [True, False]
+
+    # A login the project names is an app's, and the members are not listed
+    # for it.
+    @staticmethod
+    def test_a_login_the_project_names_is_an_app(trial: Trial) -> None:
+        trial.shell.replies(when=_AUTHORED, stdout="[]")
+        trial.shell.replies(
+            when=_ASSIGNED,
+            stdout=json.dumps([_listed(2, author={"id": 2, "username": "dev"})]),
+        )
+
+        [issue] = drive(trial, lambda: _FORGE.issues(["dev"])).assigned
+
+        assert issue.bot
+        assert trial.shell.commands == [_AUTHORED, _ASSIGNED]
 
     # A full page may be a short page, as it is for the board.
     @staticmethod
@@ -1047,11 +1062,11 @@ class TestIssues:
         )
         trial.shell.replies(when=empty, stdout="[]")
 
-        assert drive(trial, _FORGE.issues).truncated
+        assert drive(trial, lambda: _FORGE.issues([])).truncated
 
     @staticmethod
     def test_a_listing_that_will_not_parse(trial: Trial) -> None:
         trial.shell.replies(when=_AUTHORED, stdout="[{}]")
 
         with pytest.raises(ForgeError, match="issues this could not read"):
-            drive(trial, _FORGE.issues)
+            drive(trial, lambda: _FORGE.issues([]))

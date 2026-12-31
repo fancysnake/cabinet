@@ -67,3 +67,13 @@ class TestUnidentified:
         labels: tuple[str, ...],
     ) -> None:
         assert Backlog().unidentified([_issue(*labels)]) == []
+
+
+class TestSplit:
+    @staticmethod
+    def test_the_ones_somebody_known_opened_apart_from_the_rest() -> None:
+        yours = _issue(number=1, mine=True)
+        strangers = _issue(number=2)
+        app = _issue(number=3).model_copy(update={"bot": True})
+
+        assert Backlog().split([yours, strangers, app]) == ([yours, app], [strangers])

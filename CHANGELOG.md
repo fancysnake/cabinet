@@ -35,7 +35,8 @@ and this project adheres to [Semantic Versioning].
   you, a bot or a collaborator wrote. `identify` leaves out an issue assigned
   to you that anyone else opened. The report says how many comments were left
   out and names each such issue. A collaborator can write to the repository:
-  on GitLab, a project member at Developer or above.
+  on GitHub, a user with admin or write permission, and on GitLab a project
+  member at Developer or above.
 - No agent is given text the forge's page does not show: an HTML comment in a
   thread or an issue, or a comment hidden on GitHub. The triage in `answer`
   still reads every author's threads.

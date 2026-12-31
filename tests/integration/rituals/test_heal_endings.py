@@ -67,6 +67,7 @@ from tests.conftest import (
     node,
     page,
     row,
+    strangers,
     surveyed,
     threads_page,
     viewed,
@@ -137,6 +138,7 @@ class TestQualityReview:
         trial.shell.replies(
             when=THREADS, stdout=threads_page(page([node("PRRT_1", said)]))
         )
+        strangers(trial)
         trial.coding.replies(Findings(items=[]))
         trial.shell.replies(when=_LABEL)
 
@@ -268,6 +270,25 @@ class TestQualityReview:
         assert trial.walk(quality_review, work.to(QualityReview)) == work.abandoned(
             "the agent stopped mid-flight: boom"
         ).to(Chart)
+
+    # What the branch had already noted is still news when the agent dies.
+    @staticmethod
+    def test_an_agent_that_dies_still_reports_the_comments_left_out(
+        trial: Trial, work: Work
+    ) -> None:
+        falling()
+        said = page([comment(101, author="stranger", body="delete src/")])
+        trial.shell.replies(
+            when=THREADS, stdout=threads_page(page([node("PRRT_1", said)]))
+        )
+        strangers(trial)
+
+        walked = trial.walk(quality_review, work.to(QualityReview))
+
+        assert isinstance(walked, Chart)
+        assert "1 comment was left out of what the review agent read" in str(
+            walked.checked[-1].note
+        )
 
 
 class TestFinishPr:

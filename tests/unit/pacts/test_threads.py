@@ -209,11 +209,13 @@ class TestScreened:
         assert kept == [_holding("T1", yours)]
         assert left == 1
 
+    # The prompt leaves out what the forge hides, for every agent: not counted here.
     @staticmethod
-    def test_a_comment_the_forge_hides_is_left_out_whoever_wrote_it() -> None:
+    def test_a_comment_the_forge_hides_is_left_to_the_prompt() -> None:
         hidden = _said(1, collaborator=True, hidden=True)
+        thread = _holding("T1", hidden)
 
-        assert screened([_holding("T1", hidden)]) == ([], 1)
+        assert screened([thread]) == ([thread], 0)
 
     @staticmethod
     def test_a_thread_with_nothing_left_is_left_out_whole() -> None:
@@ -229,18 +231,11 @@ class TestKnownIssue:
     def test_one_somebody_known_opened(who: str) -> None:
         issue = Issue.model_validate({"number": 1, "title": "t", "url": "u", who: True})
 
-        assert issue.known([])
+        assert issue.known
 
-    @staticmethod
-    def test_one_a_named_login_opened() -> None:
-        issue = Issue(number=1, title="t", url="u", author="renovate")
-
-        assert issue.known(["renovate"])
-
-    # An account that is gone has no login, and no list of bots names nobody.
     @staticmethod
     @pytest.mark.parametrize("author", ["stranger", ""])
     def test_one_anybody_else_opened_is_not(author: str) -> None:
         issue = Issue(number=1, title="t", url="u", author=author)
 
-        assert not issue.known(["renovate"])
+        assert not issue.known

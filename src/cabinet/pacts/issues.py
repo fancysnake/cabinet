@@ -6,7 +6,6 @@ reads names the same types, sizes and epic label, and a project that renamed
 them would be identified against words its agent has never heard.
 """
 
-from collections.abc import Sequence
 from typing import Annotated, Literal, Self, TypeVar, get_args
 
 from pydantic import BaseModel, Field
@@ -31,16 +30,17 @@ class Issue(BaseModel):
     mine: bool = False
     # Who opened it, by login; empty where the forge would not say.
     author: str = ""
-    # Opened by an app, where the forge says so (GitHub does, GitLab does not).
+    # Opened by an app, where the forge says so (GitHub does, GitLab does not),
+    # or by a login the project names as one.
     bot: bool = False
     # Opened by someone the forge says can write to the repository.
     collaborator: bool = False
 
-    # Whether an agent nobody attends reads it: opened by you, an app, a login
-    # `bots` names or a collaborator. Anyone can assign you an issue's worth
-    # of their own words.
-    def known(self, bots: Sequence[str]) -> bool:
-        return self.mine or self.bot or self.collaborator or self.author in bots
+    # Whether an agent nobody attends reads it: opened by you, an app or a
+    # collaborator. Anyone can assign you an issue's worth of their own words.
+    @property
+    def known(self) -> bool:
+        return self.mine or self.bot or self.collaborator
 
 
 # Your open issues as the forge lists them: the ones you opened and the ones

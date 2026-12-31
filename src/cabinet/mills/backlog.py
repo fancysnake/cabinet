@@ -25,6 +25,16 @@ class Backlog(BacklogProtocol):
     def unidentified(self, issues: list[Issue]) -> list[Issue]:
         return [one for one in issues if not _identified(one)]
 
+    # Whoever the project knows opened the first, and nobody it knows the
+    # second: the agent reads the first with nobody attending.
+    @override
+    def split(self, issues: list[Issue]) -> tuple[list[Issue], list[Issue]]:
+        read: list[Issue] = []
+        outside: list[Issue] = []
+        for one in issues:
+            (read if one.known else outside).append(one)
+        return read, outside
+
 
 def _identified(issue: Issue) -> bool:
     worn = set(issue.labels)

@@ -134,20 +134,20 @@ def remarked(remarks: Sequence[Remark]) -> list[Thread]:
 
 
 # The threads as an agent nobody attends reads them, and how many comments
-# were left out: one stays when somebody the project knows wrote it and the
-# forge shows it. A thread with no comment left is left out whole. Only the
-# agent's reading: the survey and the triage count every thread.
+# were left out: one stays when somebody the project knows wrote it. A thread
+# with no comment left is left out whole. Only the agent's reading: the
+# survey and the triage count every thread. A comment the forge hides is not
+# dropped here: the prompt leaves it out for every agent alike.
 def screened(threads: Sequence[Thread]) -> tuple[list[Thread], int]:
     kept: list[Thread] = []
+    left = 0
     for thread in threads:
-        comments: dict[str, list[Comment]] = {
-            "comments": [one for one in thread.comments if one.known and not one.hidden]
-        }
-        kept.append(thread.model_copy(update=comments))
-    left = sum(len(one.comments) for one in threads) - sum(
-        len(one.comments) for one in kept
-    )
-    return [one for one in kept if one.comments], left
+        known = [one for one in thread.comments if one.known]
+        left += len(thread.comments) - len(known)
+        if known:
+            comments: dict[str, list[Comment]] = {"comments": known}
+            kept.append(thread.model_copy(update=comments))
+    return kept, left
 
 
 Priority = Literal["p1", "p2", "p3", "p4"]
