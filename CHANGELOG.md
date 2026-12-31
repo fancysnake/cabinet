@@ -20,42 +20,39 @@ and this project adheres to [Semantic Versioning].
 - `issue_branch` in `[cabinet]` names the branch `fabricate` builds on. The
   default is `{type}/{issue}-{slug}`: the issue's type label, its number and
   the first five words of its title. It must hold `{issue}` once.
-- The `ci` task judges the tests an agent writes for a coverage gap before
-  it commits them. A second agent, in a session of its own, names each test
-  that would still pass with the covered lines broken. The writer rewrites
-  those tests on the same `--bound`. When the bound is spent and a test is
-  still weak, the branch stands down and the report names the test. A branch
-  with no gap is not judged.
-- The `heal` plugin has a fifth skill, `judge-tests`: the rules the judge
-  follows. Update the plugin with cabinet, because a cast without the skill
-  stops at the judge's call.
-- `agree_fixes` in `[cabinet]` lists file patterns, such as `["*.py"]`. At
-  the triage, `answer` takes a proposed fix without asking you when the file
-  the thread is on matches a pattern. Every other fix, every reject and every
-  file is still put to you. The fix itself can change other files: the
-  Configuration page says why.
-- The Sandbox page of the manual lists what the sandbox of a cast must allow
-  and deny: the paths a cast writes, the files that stay read-only or
-  unreadable, and the hosts it reaches. It names the permissions of the forge
-  token, asks for a protected base branch, and gives an example fence profile.
 
 ### Changed
 
 - vekna 3.4.0 is the lowest supported.
 
+## [10.0.0] - 2026-12-31
+
+### Added
+
+- The `ci` task judges the tests an agent writes for a coverage gap before
+  it commits them. A second agent names each test that would still pass with
+  the covered lines broken. The writer rewrites those tests on the same
+  `--bound`. When the bound is spent and a test is still weak, the branch
+  stands down and the report names the test.
+- The `heal` plugin has a fifth skill, `judge-tests`.
+- `agree_fixes` in `[cabinet]` lists file patterns, such as `["*.py"]`. At
+  the triage, `answer` takes a proposed fix without asking you when the file
+  the thread is on matches a pattern. Every other fix, every reject and every
+  file is still put to you. The fix itself can change other files: the
+  Configuration page says why.
+
+### Changed
+
+- **Breaking:** the `ci` task needs the `judge-tests` skill of the `heal`
+  plugin. Update the plugin with cabinet. A cast with an older plugin stops
+  at the judge's call and names the missing skill.
 - The triage card of `answer` has three rows: what the thread asks, what
   happens if it is left, and the proposed action. All three are in plain
-  words, with no file names and no code. Where the thread is, how the reading
-  knows and the command it ran go to the agent that answers and are not
-  shown. The estimate of size, files and risk is gone.
-- The manual states the rule for an agent call as vekna does: one task with
-  one goal and one check, of any size. It says what the check is after a
-  repair call and after any other call, and that cabinet splits work by job,
-  not by size.
+  words, with no file names and no code. The estimate of size, files and
+  risk is gone.
 - A heal cast that surveys a branch again reads that one pull request, not
-  the list of all your open ones: up to five fewer listings for each branch.
-  When the pull request was closed or merged during the cast, the branch
-  still ends, and its row in the report now says so.
+  the list of all your open ones. When the pull request was closed or merged
+  during the cast, its row in the report says so.
 
 ## [9.0.0] - 2026-12-22
 
@@ -619,7 +616,8 @@ and this project adheres to [Semantic Versioning].
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
 
 <!-- Versions -->
-[unreleased]: https://github.com/fancysnake/cabinet/compare/v9.0.0...HEAD
+[unreleased]: https://github.com/fancysnake/cabinet/compare/v10.0.0...HEAD
+[10.0.0]: https://github.com/fancysnake/cabinet/compare/v9.0.0...v10.0.0
 [9.0.0]: https://github.com/fancysnake/cabinet/compare/v8.2.0...v9.0.0
 [8.2.0]: https://github.com/fancysnake/cabinet/compare/v8.1.0...v8.2.0
 [8.1.0]: https://github.com/fancysnake/cabinet/compare/v8.0.0...v8.1.0
