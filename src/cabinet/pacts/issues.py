@@ -18,6 +18,16 @@ from cabinet.pacts.project import LabelSpec, Project
 _IdentifyingT = TypeVar("_IdentifyingT", bound="Identifying")
 
 
+# What an issue is and how big, as identification labels it. Bare names rather
+# than prefixed ones: these are the labels a backlog already wears, and
+# GitHub's issue types carry the same words.
+Kind = Literal["feature", "edit", "chore", "bug"]
+Size = Literal["S", "M", "L"]
+KINDS: tuple[Kind, ...] = get_args(Kind)
+SIZES: tuple[Size, ...] = get_args(Size)
+EPIC = "epic"
+
+
 # One open issue as the forge lists it.
 class Issue(BaseModel):
     number: int
@@ -29,10 +39,10 @@ class Issue(BaseModel):
     # assigned to them.
     mine: bool = False
 
-    # The type label it wears, or nothing where it wears none.
+    # The type label it wears, or None where it wears none.
     @property
-    def kind(self) -> str:
-        return next((kind for kind in KINDS if kind in self.labels), "")
+    def kind(self) -> Kind | None:
+        return next((kind for kind in KINDS if kind in self.labels), None)
 
     @property
     def epic(self) -> bool:
@@ -56,21 +66,17 @@ class Listing(BaseModel):
     truncated: bool = False
 
 
+# Why `fabricate` cannot build the issue it was asked for.
+class Unbuildable(BaseModel):
+    reason: str
+
+
 # An issue the ritual opened: the number to attach and report it by, and the
 # URL to name it by.
 class Opened(BaseModel):
     number: int
     url: str
 
-
-# What an issue is and how big, as identification labels it. Bare names rather
-# than prefixed ones: these are the labels a backlog already wears, and
-# GitHub's issue types carry the same words.
-Kind = Literal["feature", "edit", "chore", "bug"]
-Size = Literal["S", "M", "L"]
-KINDS: tuple[Kind, ...] = get_args(Kind)
-SIZES: tuple[Size, ...] = get_args(Size)
-EPIC = "epic"
 
 # Every label identification reads or writes, with what it means, for the forge.
 # Read by `labels.identify` to make them and by the prompt to say what they mean,

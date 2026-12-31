@@ -155,9 +155,9 @@ async def stand_down(work: StandDown) -> Tend:
 # request, which `heal.mine` tends from here on. The push is repeated here
 # because a branch reused from an earlier cast can hold commits the remote
 # never got, with no new one to send it through `push_work`. A blocked branch
-# is opened too, so the next `heal.main` finds a fix under way, and the pull
-# request says what stopped it. A branch with no commit past the base has
-# nothing to open.
+# of `heal.main`'s is opened too, so the next one finds a fix under way, and
+# the pull request says what stopped it; `fabricate` sets its own aside before
+# here. A branch with no commit past the base has nothing to open.
 @step
 async def open_pull(work: OpenPull) -> FinishPr:
     project = work.run.project

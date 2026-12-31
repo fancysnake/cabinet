@@ -172,6 +172,9 @@ The cast ends before any agent is asked where:
 
 - a pull request of yours is already open on a branch of the `issue_branch`
   shape with the issue's number: the cast says so and ends
+- your clone already has a local branch of the name `issue_branch` gives, such
+  as one an earlier cast left: open a pull request from it, rename it or delete
+  it, then cast again
 - the issue is not open, or you neither opened it nor are assigned it
 - the issue wears the `epic` label
 - `issue_branch` names `{type}` and the issue wears no type label: cast
@@ -184,6 +187,8 @@ stashed, no pull request is opened, and the report names the stash.
 
 Cast by hand, `fabricate` runs in your own checkout: it stands on the base
 with no branch while the plan is discussed, and on the new branch afterwards.
+If you reject the plan, or the agent dies while planning, your checkout stays
+on the base with no branch. Check out your own branch again before you commit.
 
 ## merge
 

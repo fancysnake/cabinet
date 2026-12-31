@@ -22,14 +22,16 @@ from cabinet.specs import HEAL_STEPS
 
 # A tree of its own: the cast cuts a branch and commits on it. Twenty steps at
 # the highest bound of five: the muster, the plan, the build, eleven rounds of
-# the gate's loop, the commit or the stand-down, and the five that open the
-# pull request and end the cast.
+# the gate's loop, the commit, and the five that open the pull request and end
+# the cast.
 @ritual("fabricate", max_steps=HEAL_STEPS, worktree=True)
 def fabricate(components: Fabricate) -> MusterIssue:
     run = Run(
         project=services().project(HEAL_NEEDS),
         bound=components.bound,
         attended=attended(),
+        # It builds an issue and works none of the heal tasks.
+        tasks=[],
     )
     return MusterIssue(run=run, number=components.number)
 

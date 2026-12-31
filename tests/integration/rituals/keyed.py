@@ -49,9 +49,9 @@ class KeyedAgent(AgentProtocol):
     @override
     async def approved(
         self, prompt: Prompt, *, job: Job, key: str
-    ) -> str | Fallen | Rejected:
+    ) -> Fallen | Rejected | None:
         self._keys.append(key)
-        return "the plan"
+        return None
 
 
 class _Keyed(Services):

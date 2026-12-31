@@ -139,22 +139,21 @@ class ClaudeAgent(AgentProtocol):
     @override
     async def approved(
         self, prompt: Prompt, *, job: Job, key: str
-    ) -> str | Fallen | Rejected:
-        async def discussed() -> str | Rejected:
+    ) -> Fallen | Rejected | None:
+        async def discussed() -> Rejected | None:
             try:
-                proposal = await approved(
+                await approved(
                     prompt.text,
                     key=key,
                     opts=self._opts(prompt, job, escalated=False),
                     session=_session(key),
                 )
-            except ApprovalRejectedError as error:
-                return Rejected(reason=str(error))
-            return proposal.text
+            except ApprovalRejectedError:
+                return Rejected()
+            return None
 
         answered = await _guarded(discussed)
-        # Nothing was asked for in a shape, as in `ask`: anything but an
-        # answer or your rejection is the agent not getting that far.
-        if isinstance(answered, str | Rejected):
-            return answered
-        return Fallen(reason=answered.reason)
+        # A misread is no approval, and `None` would say it was one.
+        if isinstance(answered, Misread):
+            return Fallen(reason=answered.reason)
+        return answered

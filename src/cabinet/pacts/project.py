@@ -21,12 +21,24 @@ Effort = Literal["low", "medium", "high", "xhigh", "max"]
 # read back: a type has no slash, and a slug is whatever is left.
 _NAMED = re.compile(r"(\{type\}|\{issue\}|\{slug\})")
 _READ = {"{type}": "[^/]*", "{slug}": ".*"}
+# What would read as part of the issue's number beside it: a digit, or a title
+# that starts or ends with one.
+_JOINED = re.compile(r"(\{slug\}|\d)\{issue\}|\{issue\}(\{slug\}|\d)")
 # How many words of an issue's title its branch carries.
 _SLUG_WORDS = 5
 
 
 class ConfigError(RitualError):
     pass
+
+
+# A branch template that holds `placeholder` any other number of times is
+# refused.
+def _once(template: str, placeholder: str) -> str:
+    if template.count(placeholder) != 1:
+        msg = f"must hold {placeholder} exactly once"
+        raise ValueError(msg)
+    return template
 
 
 # One label as the forge should hold it. The colour is a hex triplet without
@@ -182,8 +194,7 @@ class Project(BaseModel):
     # The branch `fabricate` builds an issue on. `{issue}` is the issue's
     # number, `{type}` the type label it wears and `{slug}` the first words of
     # its title. An open pull request of yours on a branch of this shape for
-    # the same number is the issue already under way, so a shape whose number
-    # runs into a digit beside it would read #13 as #136.
+    # the same number is the issue already under way.
     issue_branch: str = "{type}/{issue}-{slug}"
     # Pushed to and fetched from by name. Must be https with the forge CLI as
     # its credential helper: a command under a cast has no terminal for ssh to
@@ -225,20 +236,23 @@ class Project(BaseModel):
     @field_validator("main_fix_branch")
     @classmethod
     def _one_sha(cls, template: str) -> str:
-        if template.count("{sha}") != 1:
-            msg = "must hold {sha} exactly once"
-            raise ValueError(msg)
-        return template
+        return _once(template, "{sha}")
 
     # Exactly one: the number is what tells one issue's branch from the
     # next one's.
     @field_validator("issue_branch")
     @classmethod
     def _one_issue(cls, template: str) -> str:
-        if template.count("{issue}") != 1:
-            msg = "must hold {issue} exactly once"
+        _once(template, "{issue}")
+        if _JOINED.search(template):
+            msg = "must keep {issue} apart from {slug} and from digits"
             raise ValueError(msg)
         return template
+
+    # The base as the remote has it.
+    @property
+    def base_ref(self) -> str:
+        return f"{self.remote}/{self.base}"
 
     def fix_branch(self, sha: str) -> str:
         return self.main_fix_branch.replace("{sha}", sha)
@@ -271,7 +285,8 @@ class Project(BaseModel):
     # Whether `branch` is a branch for issue `number`, whatever its type and
     # its title were when the branch was cut.
     def builds(self, branch: str, number: int) -> bool:
-        read = {**_READ, "{issue}": str(number)}
+        # Whole, so #13 is not read out of #136 where `{type}` sits beside it.
+        read = {**_READ, "{issue}": rf"(?<!\d){number}(?!\d)"}
         pattern = "".join(
             read.get(part, re.escape(part)) for part in _NAMED.split(self.issue_branch)
         )

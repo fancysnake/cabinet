@@ -38,8 +38,8 @@ from cabinet.pacts.services import services
 _THREAD = "fabricate"
 
 
-# The plan, discussed until you approve or reject it. Only then is the branch
-# cut: a rejected plan leaves nothing behind.
+# The plan, discussed until you approve or reject it. The branch is cut once you
+# approve: every other ending leaves the worktree on the base, on no branch.
 @step
 async def plan_issue(planning: PlanIssue) -> Chart | BuildIssue:
     work = planning.work
@@ -49,14 +49,14 @@ async def plan_issue(planning: PlanIssue) -> Chart | BuildIssue:
         services().prompts.plan(project, issue), job="plan", key=session(work, _THREAD)
     )
     if isinstance(said, Fallen):
-        return work.abandoned(said.reason).to(Chart)
+        return work.run.but(stopped=said.reason).to(Chart)
     if isinstance(said, Rejected):
         emit_delta(f"the plan for #{issue.number} was rejected: no branch was cut")
         return work.run.to(Chart)
     try:
         await services().scm(project).branch(work.pr.branch, work.base_ref)
     except ScmError as error:
-        return work.abandoned(str(error)).to(Chart)
+        return work.run.but(stopped=str(error)).to(Chart)
     return work.to(BuildIssue)
 
 
@@ -72,11 +72,15 @@ async def build_issue(work: BuildIssue) -> Chart | BuildGate:
     return work.to(BuildGate)
 
 
-# Run the gate, and repair it until it is green or the budget is gone.
+# Run the gate, and repair it until it is green or the budget is gone. A branch
+# given up on is set aside and not stood down: `tend` would send it on to
+# `open_pull`, and a commit the agent made against its instructions would be
+# enough to open one.
 @step
-async def build_gate(work: BuildGate) -> BuildGate | LandBuild | StandDown | Chart:
+async def build_gate(work: BuildGate) -> BuildGate | LandBuild | SetAside | Chart:
     against = CiJob(gate=work.run.project.gate)
-    return await repaired(work, against, name=_THREAD, then=LandBuild)
+    gated = await repaired(work, against, name=_THREAD, then=LandBuild)
+    return gated.to(SetAside) if isinstance(gated, StandDown) else gated
 
 
 # What was built and what the repairs left, in one commit under the issue's

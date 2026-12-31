@@ -114,10 +114,11 @@ class GitScm(ScmProtocol):
     # A branch with no local copy is made from the remote's. Git refuses to
     # choose when two remotes hold the name, so the project's remote is named.
     @override
-    async def checkout(self, branch: str) -> None:
+    async def checkout(self, branch: str, *, detach: bool = False) -> None:
         default_remote = _quoted(f"checkout.defaultRemote={self._remote}")
+        flag = "--detach " if detach else ""
         await _asked(
-            f"git -c {default_remote} checkout {_quoted(branch)}",
+            f"git -c {default_remote} checkout {flag}{_quoted(branch)}",
             f"could not take {branch}",
         )
 
@@ -130,19 +131,23 @@ class GitScm(ScmProtocol):
         )
         return ran.stdout.strip()
 
+    @override
+    async def exists(self, branch: str) -> bool:
+        ran = await shell(
+            f"git rev-parse --verify --quiet {_quoted(f'refs/heads/{branch}')}",
+            stream=False,
+        )
+        return ran.exit_code == 0
+
     # A branch that exists is taken as it is: its commits are still to push.
     # Otherwise cut with `--no-track`: the branch is pushed by name, and its
     # upstream is not the base it was cut from.
     @override
     async def branch(self, branch: str, ref: str) -> None:
         name = _quoted(branch)
-        exists = await shell(
-            f"git rev-parse --verify --quiet {_quoted(f'refs/heads/{branch}')}",
-            stream=False,
-        )
         command = (
             f"git checkout {name}"
-            if exists.exit_code == 0
+            if await self.exists(branch)
             else f"git checkout --no-track -b {name} {_quoted(ref)}"
         )
         await _asked(command, f"could not take {branch}")
@@ -164,17 +169,13 @@ class GitScm(ScmProtocol):
         )
         if not forward:
             return
-        local = f"refs/heads/{self._base}"
-        exists = await shell(
-            f"git rev-parse --verify --quiet {_quoted(local)}", stream=False
-        )
         # `fetch .` would create a missing base. Its result is ignored: no step
         # reads the local base, and git refuses to move one that has commits of
         # its own or that a worktree stands on. `fetch.showForcedUpdates=false`
         # skips that ancestry check, so the flag turns it back on.
-        if exists.exit_code == 0:
+        if await self.exists(self._base):
             theirs = f"refs/remotes/{self._remote}/{self._base}"
-            refspec = _quoted(f"{theirs}:{local}")
+            refspec = _quoted(f"{theirs}:refs/heads/{self._base}")
             await shell(f"git fetch --show-forced-updates . {refspec}", stream=False)
 
     # `merge --ff-only`, never `reset --hard`: a branch this ritual worked on

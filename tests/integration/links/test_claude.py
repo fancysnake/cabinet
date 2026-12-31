@@ -1,6 +1,9 @@
 """Which tools an agent gets, and what a failed call comes back as."""
 
+from unittest.mock import AsyncMock
+
 import pytest
+from vekna.folio.coding import CodingOutputError
 from vekna.folio.coding_claude import ClaudeOptions
 from vekna.trial import Trial
 
@@ -167,7 +170,7 @@ class TestAskFor:
 class TestApproved:
     _ATTENDED = ClaudeAgent(_PROJECT, attended=True)
 
-    def test_what_you_approve_comes_back(self, trial: Trial) -> None:
+    def test_what_you_approve_comes_back_as_nothing(self, trial: Trial) -> None:
         trial.coding.replies("the plan")
         trial.decide.answers(answer="approve")
 
@@ -175,7 +178,7 @@ class TestApproved:
             trial, lambda: self._ATTENDED.approved(_READ, job="plan", key="plan")
         )
 
-        assert came == "the plan"
+        assert came is None
         assert trial.coding.calls[0].model == "opus"
         assert trial.coding.calls[0].focus_options == ClaudeOptions(
             permission_mode="auto", allowed_tools=_READER, effort="high", max_turns=30
@@ -198,3 +201,17 @@ class TestApproved:
 
         assert isinstance(came, Fallen)
         assert "stopped mid-flight" in came.reason
+
+    # `None` is an approval, so an answer nobody could read must not come back
+    # as one. The trial's double cannot garble an answer no shape was asked of.
+    @staticmethod
+    def test_a_misread_comes_back_as_fallen(
+        trial: Trial, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        garbled = AsyncMock(side_effect=CodingOutputError("garbled"))
+        monkeypatch.setattr("cabinet.links.agent.claude.approved", garbled)
+
+        came = drive(trial, lambda: _AGENT.approved(_READ, job="plan", key="plan"))
+
+        assert isinstance(came, Fallen)
+        assert "garbled" in came.reason

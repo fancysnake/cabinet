@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from vekna.lexicon import RitualError
 from vekna.trial import Trial
 
 from cabinet.gates.ritual.vekna.heal.cast import muster_issue
@@ -20,7 +21,6 @@ from cabinet.pacts.heal import (
     MusterIssue,
     PlanIssue,
     SetAside,
-    StandDown,
     Tend,
 )
 from cabinet.pacts.healing import Checked, Fabricate, Run, Work
@@ -36,7 +36,7 @@ _FIELDS = "--state open --limit 200 --json number,title,url,body,labels"
 _AUTHORED = f"gh issue list --author @me {_FIELDS}"
 _ASSIGNED = f"gh issue list --assignee @me {_FIELDS}"
 _BRANCH = "feature/12-add-a-thing"
-_BASE = "git -c checkout.defaultRemote=origin checkout origin/main"
+_BASE = "git -c checkout.defaultRemote=origin checkout --detach origin/main"
 _VERIFY = f"git rev-parse --verify --quiet refs/heads/{_BRANCH}"
 _CUT = f"git checkout --no-track -b {_BRANCH} origin/main"
 _GATE = "CI=1 mise run pr-fix"
@@ -98,6 +98,7 @@ class TestMusterIssue:
         trial: Trial, project: Project
     ) -> None:
         _listed(trial, _issue("feature", "M"), row(7))
+        trial.shell.replies(when=_VERIFY, exit_code=1)
         trial.shell.replies(when=STATUS)
         fetches(trial)
         trial.shell.replies(when=_BASE)
@@ -107,7 +108,24 @@ class TestMusterIssue:
         assert transition == PlanIssue(
             work=Work(run=_run(project), pr=_PULL), issue=_ISSUE
         )
-        assert trial.shell.commands[-5:] == [STATUS, *FETCH, _BASE]
+        assert trial.shell.commands[-6:] == [_VERIFY, STATUS, *FETCH, _BASE]
+
+    # Taken as it is, a branch an earlier cast left would put the plan on an
+    # older base, and its commits in the pull request.
+    @staticmethod
+    def test_a_branch_left_behind_stops_the_cast_before_the_plan(
+        trial: Trial, project: Project
+    ) -> None:
+        _listed(trial, _issue("feature"))
+        trial.shell.replies(when=_VERIFY)
+
+        transition = trial.walk(muster_issue, _mustering(project))
+
+        assert transition == _run(project).but(
+            stopped=f"there is already a local branch {_BRANCH}: open a pull request"
+            " from it, rename it or delete it, then cast again"
+        ).to(Chart)
+        assert trial.shell.commands[-1] == _VERIFY
 
     @staticmethod
     def test_a_pull_request_already_open_ends_the_cast(
@@ -134,12 +152,11 @@ class TestMusterIssue:
             stopped="no open issue of yours is #13"
         ).to(Chart)
 
-    # Nobody is there to approve the plan, so no agent is paid to write one.
+    # Nobody is there to approve the plan, so nothing is asked of the forge or git.
     @staticmethod
-    def test_an_unattended_cast_stops_before_the_plan(
+    def test_an_unattended_cast_stops_before_the_first_command(
         trial: Trial, project: Project
     ) -> None:
-        _listed(trial, _issue("feature"))
         unattended = Run(project=project, attended=False)
 
         transition = trial.walk(muster_issue, MusterIssue(run=unattended, number=12))
@@ -147,34 +164,15 @@ class TestMusterIssue:
         assert transition == unattended.but(
             stopped="fabricate puts its plan to you: cast it without --unattended"
         ).to(Chart)
-
-    @staticmethod
-    def test_an_epic_stops_the_cast(trial: Trial, project: Project) -> None:
-        _listed(trial, _issue("feature", "epic"))
-
-        transition = trial.walk(muster_issue, _mustering(project))
-
-        assert transition == _run(project).but(
-            stopped="#12 is an epic: fabricate builds one plain issue"
-        ).to(Chart)
-
-    @staticmethod
-    def test_an_issue_with_no_type_has_no_branch_name(
-        trial: Trial, project: Project
-    ) -> None:
-        _listed(trial, _issue("M"))
-
-        transition = trial.walk(muster_issue, _mustering(project))
-
-        assert transition == _run(project).but(
-            stopped="#12 wears no type label, and issue_branch names {type}:"
-            " cast identify first"
-        ).to(Chart)
+        assert trial.shell.commands == []
 
     @staticmethod
     def test_a_branch_named_without_the_type_needs_none(trial: Trial) -> None:
         untyped = Project(issue_branch="issue/{issue}")
         _listed(trial, _issue("M"))
+        trial.shell.replies(
+            when="git rev-parse --verify --quiet refs/heads/issue/12", exit_code=1
+        )
         trial.shell.replies(when=STATUS)
         fetches(trial)
         trial.shell.replies(when=_BASE)
@@ -189,6 +187,7 @@ class TestMusterIssue:
     @staticmethod
     def test_a_dirty_worktree_stops_the_cast(trial: Trial, project: Project) -> None:
         _listed(trial, _issue("feature"))
+        trial.shell.replies(when=_VERIFY, exit_code=1)
         trial.shell.replies(when=STATUS, stdout=" M src/thing.py\n")
 
         transition = trial.walk(muster_issue, _mustering(project))
@@ -215,6 +214,7 @@ class TestMusterIssue:
         trial: Trial, project: Project
     ) -> None:
         _listed(trial, _issue("feature"))
+        trial.shell.replies(when=_VERIFY, exit_code=1)
         trial.shell.replies(when=STATUS)
         trial.shell.replies(when=FETCH[0], exit_code=1, stderr="no route")
 
@@ -277,8 +277,8 @@ class TestPlanIssue:
 
         transition = trial.walk(plan_issue, PlanIssue(work=building, issue=_ISSUE))
 
-        assert transition == building.abandoned(
-            "the agent stopped mid-flight: boom"
+        assert transition == building.run.but(
+            stopped="the agent stopped mid-flight: boom"
         ).to(Chart)
 
     @staticmethod
@@ -292,8 +292,9 @@ class TestPlanIssue:
 
         transition = trial.walk(plan_issue, PlanIssue(work=building, issue=_ISSUE))
 
-        assert isinstance(transition, Chart)
-        assert transition.stopped == f"could not take {_BRANCH}: locked"
+        assert transition == building.run.but(
+            stopped=f"could not take {_BRANCH}: locked"
+        ).to(Chart)
 
 
 class TestBuildIssue:
@@ -337,7 +338,7 @@ class TestBuildGate:
         assert transition == building.charged("fabricate").to(BuildGate)
 
     @staticmethod
-    def test_a_gate_that_stays_red_stands_the_branch_down(
+    def test_a_gate_that_stays_red_sets_the_branch_aside(
         trial: Trial, building: Work
     ) -> None:
         trial.shell.replies(when=_GATE, exit_code=1, stdout="1 failed")
@@ -345,7 +346,7 @@ class TestBuildGate:
 
         transition = trial.walk(build_gate, spent.to(BuildGate))
 
-        assert isinstance(transition, StandDown)
+        assert isinstance(transition, SetAside)
         assert transition.blocked
 
     # The agent that repairs the gate is the one that wrote the plan and built
@@ -355,8 +356,8 @@ class TestBuildGate:
         trial: Trial, building: Work
     ) -> None:
         keys = keyed()
-        trial.shell.replies(when=_VERIFY)
-        trial.shell.replies(when=f"git checkout {_BRANCH}")
+        trial.shell.replies(when=_VERIFY, exit_code=1)
+        trial.shell.replies(when=_CUT)
         trial.shell.replies(when=_GATE, exit_code=1, stdout="1 failed")
 
         trial.walk(plan_issue, PlanIssue(work=building, issue=_ISSUE))
@@ -392,6 +393,7 @@ class TestFabricate:
     @pytest.mark.usefixtures("here")
     def test_an_approved_issue_becomes_a_pull_request(trial: Trial) -> None:
         _listed(trial, _issue("feature", "M"))
+        trial.shell.replies(when=_VERIFY, exit_code=1)
         trial.shell.replies(when=STATUS)
         fetches(trial)
         trial.shell.replies(when=_BASE)
@@ -435,11 +437,50 @@ class TestFabricate:
             "chart",
         ]
         assert "-f body='Closes #12.'" in trial.shell.commands[-2]
+        assert "1 worked" in trial.deltas[-1]
+
+    # An agent that committed against its instructions leaves a commit past the
+    # base, which is all a pull request needs.
+    @staticmethod
+    @pytest.mark.usefixtures("here")
+    def test_a_build_that_stays_red_opens_no_pull_request(trial: Trial) -> None:
+        _listed(trial, _issue("feature", "M"))
+        trial.shell.replies(when=_VERIFY, exit_code=1)
+        trial.shell.replies(when=STATUS)
+        fetches(trial)
+        trial.shell.replies(when=_BASE)
+        trial.coding.replies("the plan")
+        trial.decide.answers(answer="approve")
+        trial.shell.replies(when=_VERIFY, exit_code=1)
+        trial.shell.replies(when=_CUT)
+        trial.coding.replies("built, and committed")
+        trial.shell.replies(when=_GATE, exit_code=1, stdout="1 failed")
+        trial.coding.replies("fixed")
+        trial.shell.replies(when=_GATE, exit_code=1, stdout="1 failed")
+        trial.shell.replies(when="if git rev-parse -q --verify MERGE_HEAD*")
+        trial.shell.replies(when=f"test {_BRANCH} = *", stdout="1\n")
+
+        with pytest.raises(RitualError, match="branches blocked: 1"):
+            trial.cast(fabricate, Fabricate(number=12, bound=1))
+
+        assert trial.steps == [
+            "muster_issue",
+            "plan_issue",
+            "build_issue",
+            "build_gate",
+            "build_gate",
+            "set_aside",
+            "survey",
+            "chart",
+        ]
+        assert not [one for one in trial.shell.commands if "push" in one.split()[:2]]
+        assert not [one for one in trial.shell.commands if "-X POST" in one]
 
     @staticmethod
     @pytest.mark.usefixtures("here")
     def test_a_rejected_plan_is_a_cast_that_ends_clean(trial: Trial) -> None:
         _listed(trial, _issue("feature", "M"))
+        trial.shell.replies(when=_VERIFY, exit_code=1)
         trial.shell.replies(when=STATUS)
         fetches(trial)
         trial.shell.replies(when=_BASE)
@@ -450,3 +491,4 @@ class TestFabricate:
 
         assert result.checked == []
         assert trial.steps == ["muster_issue", "plan_issue", "chart"]
+        assert trial.deltas[-1] == "the plan for #12 was rejected: no branch was cut"

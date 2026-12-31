@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from cabinet.pacts.agent import AgentProtocol, Prompt
     from cabinet.pacts.forge import ForgeProtocol
     from cabinet.pacts.healing import Facts, Run, Surveyed, Unsurveyed
-    from cabinet.pacts.issues import Identifying, Issue, Issues, Listing
+    from cabinet.pacts.issues import Identifying, Issue, Issues, Listing, Unbuildable
     from cabinet.pacts.project import Project
     from cabinet.pacts.pulls import Board, PullRequest
     from cabinet.pacts.repairs import Attempt, Failing, Reading, Ruling, Weak
@@ -65,8 +65,10 @@ class BacklogProtocol(Protocol):
     # The issues without a type, or without a size unless they are an epic.
     def unidentified(self, issues: list[Issue]) -> list[Issue]: ...
 
-    # The open issue numbered `number`, or none.
-    def numbered(self, issues: list[Issue], number: int) -> list[Issue]: ...
+    # The open issue numbered `number`, or why `fabricate` cannot build it.
+    def buildable(
+        self, mine: Listing, project: Project, number: int
+    ) -> Issue | Unbuildable: ...
 
 
 class VerdictsProtocol(Protocol):

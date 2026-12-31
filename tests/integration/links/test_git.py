@@ -182,6 +182,24 @@ class TestMoving:
         assert trial.shell.commands == ["git rev-parse --short origin/main"]
 
     @staticmethod
+    def test_detaching_stands_on_no_branch(trial: Trial) -> None:
+        command = "git -c checkout.defaultRemote=origin checkout --detach origin/main"
+        trial.shell.replies(when=command)
+
+        drive(trial, lambda: _SCM.checkout("origin/main", detach=True))
+
+        assert trial.shell.commands == [command]
+
+    @staticmethod
+    @pytest.mark.parametrize(("exit_code", "exists"), [(0, True), (1, False)])
+    def test_exists_is_the_exit_code(
+        trial: Trial, exit_code: int, *, exists: bool
+    ) -> None:
+        trial.shell.replies(when=_VERIFY, exit_code=exit_code)
+
+        assert drive(trial, lambda: _SCM.exists("fix/main-abc1234")) is exists
+
+    @staticmethod
     def test_a_branch_is_cut_where_there_is_none(trial: Trial) -> None:
         trial.shell.replies(when=_VERIFY, exit_code=1)
         trial.shell.replies(when="git checkout --no-track*")

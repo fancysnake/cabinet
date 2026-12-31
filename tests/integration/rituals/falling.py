@@ -52,7 +52,7 @@ class FallingAgent(AgentProtocol):
     @override
     async def approved(
         self, prompt: Prompt, *, job: Job, key: str
-    ) -> str | Fallen | Rejected:
+    ) -> Fallen | Rejected | None:
         return Fallen(reason="the agent stopped mid-flight: boom")
 
 

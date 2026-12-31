@@ -72,6 +72,10 @@ class TestIssue:
         assert issue.epic
 
     @staticmethod
+    def test_an_issue_with_no_type_label_has_no_type() -> None:
+        assert Issue(number=1, title="t", url="u", labels=["M"]).kind is None
+
+    @staticmethod
     def test_an_issue_with_no_type_label_has_none() -> None:
         issue = Issue(number=1, title="t", url="u", labels=["backlog"])
 

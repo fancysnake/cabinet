@@ -108,6 +108,14 @@ class TestIssueBranch:
         assert not project.builds("fix/main-abc1234", 13)
         assert not project.builds("bug/extra/13-a-title", 13)
 
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("template", "branch"),
+        [("{type}{issue}", "bug113"), ("{type}/{issue}{type}", "bug/136bug")],
+    )
+    def test_a_number_is_read_back_whole(template: str, branch: str) -> None:
+        assert not Project(issue_branch=template).builds(branch, 13)
+
     # Punctuation in the shape is the branch's own, never a pattern.
     @staticmethod
     def test_the_shape_is_matched_to_the_letter() -> None:
@@ -121,6 +129,23 @@ class TestIssueBranch:
     def test_a_name_without_the_number_once_is_refused(template: str) -> None:
         with pytest.raises(ValidationError, match="issue_branch"):
             Project(issue_branch=template)
+
+    # A title that starts or ends with a digit would read as part of the number.
+    @staticmethod
+    @pytest.mark.parametrize(
+        "template", ["{type}/{issue}{slug}", "{slug}{issue}", "v1{issue}", "{issue}0"]
+    )
+    def test_a_number_that_runs_into_a_digit_is_refused(template: str) -> None:
+        with pytest.raises(ValidationError, match="apart from"):
+            Project(issue_branch=template)
+
+
+class TestBaseRef:
+    @staticmethod
+    def test_it_is_the_base_as_the_remote_has_it() -> None:
+        project = Project(remote="upstream", base="trunk")
+
+        assert project.base_ref == "upstream/trunk"
 
 
 class TestConjured:
