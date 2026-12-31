@@ -262,6 +262,29 @@ One item per issue in `items`, carrying its number:
 """
 
 
+_PLAN = """\
+Read the issue between the markers and the code it is about, and say how you
+would build it in this repository.
+
+Your answer is put to me before anything is built. I answer `approve`,
+`reject`, or in my own words, and then you answer me or revise the plan. I see
+your last answer and nothing else, so each answer is the whole plan as it now
+stands.
+
+Write it for someone who has not read the code: what changes and where, in
+the order you would do it, what you will test, and what you leave out. Ask me
+rather than guessing when the call is mine to make.
+
+Change no file, and do not commit or push: nothing is built before I approve.
+"""
+
+_BUILD = """\
+I approved the plan. Build it on this branch as approved, tests included.
+
+Do not commit, push or open a pull request — the ritual owns all three.
+"""
+
+
 # What follows the list where the gate comes straight after the agent.
 _GATE_NEXT = """\
 The ritual runs the gate itself as soon as you stop, so a sweep you run is
@@ -489,4 +512,20 @@ class Prompts(PromptsProtocol):
             f"{opening}\n\n{_FENCE}\n{_IDENTIFY}\n"
             f"{_may_not_run(project, _NOT_YOURS)}\nThe issues:\n\n",
             shown,
+        )
+
+    # Fenced: an issue's body is written by whoever opened it.
+    @override
+    def plan(self, project: Project, issue: Issue) -> Prompt:
+        return _prompt(
+            f"Plan issue #{issue.number}.\n\n{_PLAN}\n"
+            f"{_may_not_run(project, _NOT_YOURS)}\n{_FENCE}\nThe issue:\n\n",
+            _fence(_issue(issue)),
+        )
+
+    # No issue and no plan: the session this continues wrote the plan.
+    @override
+    def build(self, project: Project) -> Prompt:
+        return _prompt(
+            f"Build the plan.\n\n{_BUILD}\n{_may_not_run(project, _GATE_NEXT)}"
         )

@@ -37,12 +37,15 @@ class PullRequest(Opened):
         return label in self.labels
 
 
-# A branch `heal.main` works on before the forge has a pull request for it:
-# what opening one takes, and nothing the forge gives back.
+# A branch `heal.main` or `fabricate` works on before the forge has a pull
+# request for it: what opening one takes, and nothing the forge gives back.
 class Unopened(BaseModel):
     title: str
     branch: str
     base: str
+    # What the pull request's description opens with: why the branch exists.
+    # What the cast has to tell of the branch follows it.
+    body: str
 
     # The forge opened it, as this number at this URL.
     def opened(self, number: int, url: str) -> Opened:

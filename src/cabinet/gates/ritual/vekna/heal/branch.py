@@ -151,20 +151,20 @@ async def stand_down(work: StandDown) -> Tend:
     return work.leaving_red().standing_down(await _released(work)).to(Tend)
 
 
-# `heal.main`'s branch: push it, then open its pull request, which `heal.mine`
-# tends from here on. The push is repeated here because a branch reused from an
-# earlier cast can hold commits the remote never got, with no new one to send
-# it through `push_work`. A blocked branch is opened too, so the next
-# `heal.main` finds a fix under way, and the pull request says what stopped it.
-# A branch with no commit past the base has nothing to open.
+# The branch `heal.main` or `fabricate` cut: push it, then open its pull
+# request, which `heal.mine` tends from here on. The push is repeated here
+# because a branch reused from an earlier cast can hold commits the remote
+# never got, with no new one to send it through `push_work`. A blocked branch
+# is opened too, so the next `heal.main` finds a fix under way, and the pull
+# request says what stopped it. A branch with no commit past the base has
+# nothing to open.
 @step
 async def open_pull(work: OpenPull) -> FinishPr:
     project = work.run.project
     pull = work.pr
     if isinstance(pull, Opened):
         return work.to(FinishPr)
-    found = f"`heal.main` found `{pull.base}` red and worked on it on this branch."
-    body = "\n\n".join(part for part in (found, work.telling()) if part)
+    body = "\n\n".join(part for part in (pull.body, work.telling()) if part)
     try:
         scm = services().scm(project)
         if not await scm.beyond(work.base_ref):

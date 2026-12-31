@@ -67,3 +67,12 @@ class TestUnidentified:
         labels: tuple[str, ...],
     ) -> None:
         assert Backlog().unidentified([_issue(*labels)]) == []
+
+
+class TestNumbered:
+    @staticmethod
+    def test_only_the_number_asked_for() -> None:
+        issues = [_issue(number=5), _issue(number=6)]
+
+        assert Backlog().numbered(issues, 6) == [issues[1]]
+        assert Backlog().numbered(issues, 7) == []

@@ -75,6 +75,13 @@ class HealPr(Sweep):
     number: Annotated[int, Field(ge=1)]
 
 
+# One open issue, by number: what `fabricate` plans, builds and opens a pull
+# request for.
+class Fabricate(Components):
+    number: Annotated[int, Field(ge=1)]
+    bound: Bound = 3
+
+
 # A branch `heal.mine` handed to a cast of its own.
 class Queued(BaseModel):
     pr: PullRequest

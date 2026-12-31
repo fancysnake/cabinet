@@ -80,6 +80,49 @@ class TestFixBranch:
             Project(main_fix_branch="fix/{sha}/{sha}")
 
 
+class TestIssueBranch:
+    @staticmethod
+    def test_the_type_the_number_and_the_first_words_of_the_title() -> None:
+        title = "heal.pr: Reads its ONE pull request, by number & more"
+
+        assert Project().branch_for(129, "edit", title) == (
+            "edit/129-heal-pr-reads-its-one"
+        )
+
+    @staticmethod
+    def test_the_shape_is_the_projects() -> None:
+        project = Project(issue_branch="issues/{issue}")
+
+        assert project.branch_for(129, "edit", "A title") == "issues/129"
+        assert not project.branch_is_typed
+        assert Project().branch_is_typed
+
+    # The type and the title may have changed since the branch was cut: the
+    # number is what says whose branch it is.
+    @staticmethod
+    def test_a_branch_is_read_back_by_its_number() -> None:
+        project = Project()
+
+        assert project.builds("bug/13-an-older-title", 13)
+        assert not project.builds("bug/136-an-older-title", 13)
+        assert not project.builds("fix/main-abc1234", 13)
+        assert not project.builds("bug/extra/13-a-title", 13)
+
+    # Punctuation in the shape is the branch's own, never a pattern.
+    @staticmethod
+    def test_the_shape_is_matched_to_the_letter() -> None:
+        project = Project(issue_branch="work.{issue}")
+
+        assert project.builds("work.13", 13)
+        assert not project.builds("workx13", 13)
+
+    @staticmethod
+    @pytest.mark.parametrize("template", ["feature/{slug}", "{issue}/{issue}"])
+    def test_a_name_without_the_number_once_is_refused(template: str) -> None:
+        with pytest.raises(ValidationError, match="issue_branch"):
+            Project(issue_branch=template)
+
+
 class TestConjured:
     @staticmethod
     def test_every_label_heal_touches_with_the_defaults() -> None:

@@ -94,3 +94,25 @@ class TestFixing:
         assert _PULLS.fixing([fix], project) == [fix]
         assert project.fix_branch("abc1234") == "mend/abc1234/main"
         assert _PULLS.fixing([fix], _PROJECT) == []
+
+
+class TestBuilding:
+    # The number, whatever type and title the branch was cut under: an issue
+    # relabelled or retitled since still has its pull request.
+    @staticmethod
+    def test_only_a_branch_for_the_issue() -> None:
+        other = _pull(1, updated_at="2026-08-01T00:00:00Z")
+        built = other.model_copy(update={"number": 2, "branch": "bug/13-old-title"})
+        longer = other.model_copy(update={"number": 3, "branch": "bug/136-a-thing"})
+
+        assert _PULLS.building([other, built, longer], _PROJECT, 13) == [built]
+
+    @staticmethod
+    def test_the_shape_is_the_projects() -> None:
+        project = Project(issue_branch="issue/{issue}")
+        built = _pull(1, updated_at="2026-08-01T00:00:00Z").model_copy(
+            update={"branch": "issue/13"}
+        )
+
+        assert _PULLS.building([built], project, 13) == [built]
+        assert _PULLS.building([built], project, 1) == []

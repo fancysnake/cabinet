@@ -10,7 +10,8 @@ and hand it back on when the round is done.
 from pydantic import BaseModel
 
 from cabinet.pacts.agent import Prompt
-from cabinet.pacts.healing import AnyBranch, Pulled, Run
+from cabinet.pacts.healing import AnyBranch, Pulled, Run, Work
+from cabinet.pacts.issues import Issue
 from cabinet.pacts.threads import Answer, Thread, TriageItem
 
 
@@ -29,6 +30,31 @@ class MusterPr(BaseModel):
 
 
 class MusterMain(Run):
+    pass
+
+
+# The run beside the one issue it builds.
+class MusterIssue(BaseModel):
+    run: Run
+    number: int
+
+
+# The branch the issue will be built on, not cut yet, beside the issue the
+# agent plans.
+class PlanIssue(BaseModel):
+    work: Work
+    issue: Issue
+
+
+class BuildIssue(AnyBranch):
+    pass
+
+
+class BuildGate(AnyBranch):
+    pass
+
+
+class LandBuild(AnyBranch):
     pass
 
 

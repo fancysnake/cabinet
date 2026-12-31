@@ -13,6 +13,7 @@ from cabinet.pacts.services import services
 from cabinet.rituals import (
     answer,
     ci,
+    fabricate,
     guide,
     heal_main,
     heal_mine,
@@ -39,6 +40,7 @@ _FACADES = [
     pytest.param(answer, {"answer"}, id="answer"),
     pytest.param(review, {"review"}, id="review"),
     pytest.param(guide, {"guide"}, id="guide"),
+    pytest.param(fabricate, {"fabricate"}, id="fabricate"),
     pytest.param(identify, {"identify"}, id="identify"),
     pytest.param(labels, {"labels"}, id="labels"),
     pytest.param(labels_heal, {"labels.heal"}, id="labels.heal"),

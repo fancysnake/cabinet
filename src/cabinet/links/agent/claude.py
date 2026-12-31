@@ -14,11 +14,18 @@ from typing import TypeVar, assert_never
 from claude_agent_sdk import ClaudeSDKError
 from pydantic import BaseModel
 from typing_extensions import override
-from vekna.folio.coding import CodingOpts, CodingOutputError, Session, coding
+from vekna.folio.coding import (
+    ApprovalRejectedError,
+    CodingOpts,
+    CodingOutputError,
+    Session,
+    approved,
+    coding,
+)
 from vekna.folio.coding_claude import ClaudeOptions
 from vekna.lexicon import RitualError
 
-from cabinet.pacts.agent import AgentProtocol, Fallen, Job, Misread, Prompt
+from cabinet.pacts.agent import AgentProtocol, Fallen, Job, Misread, Prompt, Rejected
 from cabinet.pacts.project import Project
 
 _LOG = logging.getLogger(__name__)
@@ -126,3 +133,28 @@ class ClaudeAgent(AgentProtocol):
                 key=key,
             )
         )
+
+    # A rejection is a `RitualError` too, so it is read before `_guarded`
+    # takes every one of those for a dead agent.
+    @override
+    async def approved(
+        self, prompt: Prompt, *, job: Job, key: str
+    ) -> str | Fallen | Rejected:
+        async def discussed() -> str | Rejected:
+            try:
+                proposal = await approved(
+                    prompt.text,
+                    key=key,
+                    opts=self._opts(prompt, job, escalated=False),
+                    session=_session(key),
+                )
+            except ApprovalRejectedError as error:
+                return Rejected(reason=str(error))
+            return proposal.text
+
+        answered = await _guarded(discussed)
+        # Nothing was asked for in a shape, as in `ask`: anything but an
+        # answer or your rejection is the agent not getting that far.
+        if isinstance(answered, str | Rejected):
+            return answered
+        return Fallen(reason=answered.reason)

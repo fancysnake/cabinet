@@ -25,6 +25,10 @@ class Backlog(BacklogProtocol):
     def unidentified(self, issues: list[Issue]) -> list[Issue]:
         return [one for one in issues if not _identified(one)]
 
+    @override
+    def numbered(self, issues: list[Issue], number: int) -> list[Issue]:
+        return [one for one in issues if one.number == number]
+
 
 def _identified(issue: Issue) -> bool:
     worn = set(issue.labels)

@@ -42,6 +42,11 @@ class PullsProtocol(Protocol):
         self, pulls: list[PullRequest], project: Project
     ) -> list[PullRequest]: ...
 
+    # The open pull requests on a branch `fabricate` builds issue `number` on.
+    def building(
+        self, pulls: list[PullRequest], project: Project, number: int
+    ) -> list[PullRequest]: ...
+
 
 class TodosProtocol(Protocol):
     # What the base needs: `ci` where a configured job is red on `board`.
@@ -59,6 +64,9 @@ class BacklogProtocol(Protocol):
 
     # The issues without a type, or without a size unless they are an epic.
     def unidentified(self, issues: list[Issue]) -> list[Issue]: ...
+
+    # The open issue numbered `number`, or none.
+    def numbered(self, issues: list[Issue], number: int) -> list[Issue]: ...
 
 
 class VerdictsProtocol(Protocol):
@@ -122,6 +130,13 @@ class PromptsProtocol(Protocol):
     def identify(
         self, project: Project, issues: list[Issue], *, briefed: bool
     ) -> Prompt: ...
+
+    # Asked for a plan of `issue` that is put to you, and built only once you
+    # approve it.
+    def plan(self, project: Project, issue: Issue) -> Prompt: ...
+
+    # Said in the session that wrote the plan, once you approved it.
+    def build(self, project: Project) -> Prompt: ...
 
 
 class RepairsProtocol(Protocol):

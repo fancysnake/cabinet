@@ -5,6 +5,7 @@ at the boundary so a misspelled key dies before a branch is checked out. The
 values are strings: a task name is only tested by running it.
 """
 
+import re
 from fnmatch import fnmatchcase
 from typing import Annotated, Literal, assert_never
 
@@ -15,6 +16,13 @@ from cabinet.pacts.agent import Job
 
 Forge = Literal["github", "gitlab"]
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+# What `issue_branch` may name, and what each stands for in a branch that is
+# read back: a type has no slash, and a slug is whatever is left.
+_NAMED = re.compile(r"(\{type\}|\{issue\}|\{slug\})")
+_READ = {"{type}": "[^/]*", "{slug}": ".*"}
+# How many words of an issue's title its branch carries.
+_SLUG_WORDS = 5
 
 
 class ConfigError(RitualError):
@@ -171,6 +179,12 @@ class Project(BaseModel):
     # name of the next one, and an open pull request on any branch of this
     # shape is a fix already under way.
     main_fix_branch: str = "fix/main-{sha}"
+    # The branch `fabricate` builds an issue on. `{issue}` is the issue's
+    # number, `{type}` the type label it wears and `{slug}` the first words of
+    # its title. An open pull request of yours on a branch of this shape for
+    # the same number is the issue already under way, so a shape whose number
+    # runs into a digit beside it would read #13 as #136.
+    issue_branch: str = "{type}/{issue}-{slug}"
     # Pushed to and fetched from by name. Must be https with the forge CLI as
     # its credential helper: a command under a cast has no terminal for ssh to
     # ask a passphrase on.
@@ -216,6 +230,16 @@ class Project(BaseModel):
             raise ValueError(msg)
         return template
 
+    # Exactly one: the number is what tells one issue's branch from the
+    # next one's.
+    @field_validator("issue_branch")
+    @classmethod
+    def _one_issue(cls, template: str) -> str:
+        if template.count("{issue}") != 1:
+            msg = "must hold {issue} exactly once"
+            raise ValueError(msg)
+        return template
+
     def fix_branch(self, sha: str) -> str:
         return self.main_fix_branch.replace("{sha}", sha)
 
@@ -227,6 +251,31 @@ class Project(BaseModel):
             and branch.startswith(before)
             and branch.endswith(after)
         )
+
+    # Whether the branch's name needs the issue's type label.
+    @property
+    def branch_is_typed(self) -> bool:
+        return "{type}" in self.issue_branch
+
+    # The branch for issue `number`, of type `kind`, titled `title`.
+    def branch_for(self, number: int, kind: str, title: str) -> str:
+        words = re.sub(r"[^a-z0-9]+", " ", title.lower()).split()
+        named = {
+            "{type}": kind,
+            "{issue}": str(number),
+            "{slug}": "-".join(words[:_SLUG_WORDS]),
+        }
+        parts = _NAMED.split(self.issue_branch)
+        return "".join(named.get(part, part) for part in parts)
+
+    # Whether `branch` is a branch for issue `number`, whatever its type and
+    # its title were when the branch was cut.
+    def builds(self, branch: str, number: int) -> bool:
+        read = {**_READ, "{issue}": str(number)}
+        pattern = "".join(
+            read.get(part, re.escape(part)) for part in _NAMED.split(self.issue_branch)
+        )
+        return re.fullmatch(pattern, branch) is not None
 
     # Whether a fix for a thread on `path` is taken unasked. A thread on no
     # file is asked, and `*` would match its empty path.

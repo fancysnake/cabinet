@@ -29,6 +29,15 @@ class Issue(BaseModel):
     # assigned to them.
     mine: bool = False
 
+    # The type label it wears, or nothing where it wears none.
+    @property
+    def kind(self) -> str:
+        return next((kind for kind in KINDS if kind in self.labels), "")
+
+    @property
+    def epic(self) -> bool:
+        return EPIC in self.labels
+
 
 # Your open issues as the forge lists them: the ones you opened and the ones
 # you are assigned, apart, since an issue can be both, and whether it listed

@@ -17,6 +17,11 @@ request. A branch its gate will not go green on is opened all the same, and
 the pull request says what stopped it. Where nothing was committed, nothing
 is opened.
 
+``fabricate`` takes no pull request either: it takes one open issue of yours
+by number, names the branch ``issue_branch`` gives it, and hands both to the
+plan. It ends first where a pull request of yours is already open on a branch
+for the issue, where the issue is an epic, and where nobody attends the cast.
+
 The surveys share one fetch of the remote, made after the pull requests are
 listed. Each pull request is surveyed first: whether it is behind its base,
 which of the configured CI jobs are red, how many review threads are open, and
@@ -52,11 +57,13 @@ from cabinet.pacts.heal import (
     CheckClean,
     FinishPr,
     Handoff,
+    MusterIssue,
     MusterMain,
     MusterMine,
     MusterPr,
     MusterThis,
     PickJob,
+    PlanIssue,
     Resurvey,
     Summon,
     Survey,
@@ -75,6 +82,7 @@ from cabinet.pacts.healing import (
     Unsurveyed,
     Work,
 )
+from cabinet.pacts.issues import Issue, Listing
 from cabinet.pacts.project import HEAL_NEEDS, Project
 from cabinet.pacts.pulls import PullRequest, Unopened, Watched
 from cabinet.pacts.scm import ScmError
@@ -187,8 +195,12 @@ async def muster_main(run: MusterMain) -> Chart | PickJob:
         branch = await _fix_cut(project)
     except (ScmError, ForgeError) as error:
         return run.but(stopped=str(error)).to(Chart)
-    title = f"fix: make {project.base} green"
-    pull = Unopened(title=title, branch=branch, base=project.base)
+    pull = Unopened(
+        title=f"fix: make {project.base} green",
+        branch=branch,
+        base=project.base,
+        body=f"`heal.main` found `{project.base}` red and worked on it on this branch.",
+    )
     return Work(run=run, pr=pull, red=red).one_per_job().to(PickJob)
 
 
@@ -217,6 +229,72 @@ async def _fix_cut(project: Project) -> str:
     branch = project.fix_branch(await scm.head(base))
     await scm.branch(branch, base)
     return branch
+
+
+# One open issue of yours, for `fabricate`: its branch named and not cut yet,
+# and the worktree standing on the base as the remote has it, which is the
+# code the plan is made against. Where a pull request of yours is already open
+# on a branch for the issue, the cast says so and ends: `heal.mine` tends that
+# one.
+@step
+async def muster_issue(mustering: MusterIssue) -> Chart | PlanIssue:
+    run = mustering.run
+    project = run.project
+    try:
+        run, pulls = await _listed(run)
+        listed = await services().forge(project).issues()
+    except (ScmError, ForgeError) as error:
+        return run.but(stopped=str(error)).to(Chart)
+    issue = _fit(run, services().backlog.merged(listed), mustering.number)
+    if isinstance(issue, str):
+        return run.but(stopped=issue).to(Chart)
+    if building := services().pulls.building(pulls, project, issue.number):
+        already = building[0]
+        emit_delta(
+            f"#{issue.number} already has a pull request open:"
+            f" #{already.number} {already.branch}"
+        )
+        return run.to(Chart)
+    try:
+        if dirty := await uncommitted(project):
+            return run.but(stopped=dirty).to(Chart)
+        await _on_base(project)
+    except ScmError as error:
+        return run.but(stopped=str(error)).to(Chart)
+    pull = Unopened(
+        title=f"{issue.kind}: {issue.title}" if issue.kind else issue.title,
+        branch=project.branch_for(issue.number, issue.kind, issue.title),
+        base=project.base,
+        body=f"Closes #{issue.number}.",
+    )
+    return PlanIssue(work=Work(run=run, pr=pull), issue=issue)
+
+
+# The issue `fabricate` takes, or why it takes none. Asked before an agent is
+# paid for: the plan is put to you, an epic is more than one pull request, and
+# a branch named for a type needs the issue to wear one.
+def _fit(run: Run, mine: Listing, number: int) -> Issue | str:
+    if not run.attended:
+        return "fabricate puts its plan to you: cast it without --unattended"
+    if not (found := services().backlog.numbered(mine.issues, number)):
+        cut = ", and the forge did not list them all" if mine.truncated else ""
+        return f"no open issue of yours is #{number}{cut}"
+    issue = found[0]
+    if issue.epic:
+        return f"#{number} is an epic: fabricate builds one plain issue"
+    if run.project.branch_is_typed and not issue.kind:
+        return (
+            f"#{number} wears no type label, and issue_branch names {{type}}:"
+            " cast identify first"
+        )
+    return issue
+
+
+# Stand on the base as the remote has it now, on no branch.
+async def _on_base(project: Project) -> None:
+    scm = services().scm(project)
+    await scm.fetch(forward=True)
+    await scm.checkout(f"{project.remote}/{project.base}")
 
 
 # Read the next pull request's facts, say what it needs, and take it where
