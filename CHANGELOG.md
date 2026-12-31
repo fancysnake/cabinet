@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning].
 
 ### Changed
 
+- vekna 3.4.0 is the lowest supported.
+
 - The triage card of `answer` has three rows: what the thread asks, what
   happens if it is left, and the proposed action. All three are in plain
   words, with no file names and no code. Where the thread is, how the reading
