@@ -1,9 +1,10 @@
 # Rituals
 
-Thirteen rituals, one facade each under `cabinet.rituals`. Nine share one
+Fourteen rituals, one facade each under `cabinet.rituals`. Ten share one
 graph: `heal.mine` sweeps every open pull request of yours, `heal.pr` takes
 one by number in a worktree of its own, `heal.this` takes your branch's,
-`heal.main` fixes a red base on a branch and opens a pull request, and
+`heal.main` fixes a red base on a branch and opens a pull request,
+`fabricate` plans and builds an issue and opens a pull request, and
 `merge`, `ci`, `answer`, `review` and `guide` each run a single task on your
 branch. One identifies your open issues, and three make
 the labels the others read and put on.
@@ -144,6 +145,45 @@ the `main_fix_branch` shape, `heal.main` says so and ends. With
 
 A job that runs only on the base, never on a pull request, is fixed only if
 it is in `ci.jobs`.
+
+## fabricate
+
+*Transmutation.* Turns one open issue of yours into a pull request, the way
+*Fabricate* makes a finished thing from raw material. Cast it with the issue's
+number:
+
+```bash
+vekna cast fabricate --number 136
+```
+
+An agent reads the issue and the code, on the base as the remote has it, and
+writes a plan. The plan is put to you, on whichever surface the cast is
+attended from. Answer `approve` to have it built or `reject` to end the cast.
+Any other answer goes back to the agent, and its next plan is put to you.
+Nothing is written before you approve.
+
+Once you approve, the cast cuts the branch `issue_branch` names, and the agent
+that wrote the plan builds it. The gate is then run and repaired up to
+`--bound` times, in the same agent session. What was built is one commit
+under the issue's title. The cast pushes the branch and opens a pull request
+that closes the issue, which `heal.mine` tends from there. It never merges.
+
+The cast ends before any agent is asked where:
+
+- a pull request of yours is already open on a branch of the `issue_branch`
+  shape with the issue's number: the cast says so and ends
+- the issue is not open, or you neither opened it nor are assigned it
+- the issue wears the `epic` label
+- `issue_branch` names `{type}` and the issue wears no type label: cast
+  [identify](#identify) first
+- the cast runs under `--unattended`, with nobody to approve the plan
+
+A plan you reject ends the cast with no branch cut, and the cast does not
+fail. A branch whose gate will not go green stands down: what was built is
+stashed, no pull request is opened, and the report names the stash.
+
+Cast by hand, `fabricate` runs in your own checkout: it stands on the base
+with no branch while the plan is discussed, and on the new branch afterwards.
 
 ## merge
 
@@ -384,7 +424,8 @@ ritual = "cabinet:heal.mine"
 args = { tasks = ["merge"] }
 ```
 
-`heal.main` and the task rituals each work a fixed task and refuse `--tasks`.
+`heal.main`, `fabricate` and the task rituals each work a fixed task and refuse
+`--tasks`.
 
 A flag a repository always wants goes in `.vekna.toml` as one of vekna's
 component defaults, keyed by the ritual's full name. A flag on the command
@@ -406,5 +447,5 @@ modules = ["cabinet.rituals.review"]
 ```
 
 `modules = ["cabinet.rituals"]` loads every ritual. `cabinet.rituals.heal_mine`
-also loads `heal.pr`, the ritual it queues. `heal.main` has a facade of its
-own, `cabinet.rituals.heal_main`.
+also loads `heal.pr`, the ritual it queues. `heal.main` and `fabricate` each have a facade of their own,
+`cabinet.rituals.heal_main` and `cabinet.rituals.fabricate`.

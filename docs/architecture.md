@@ -52,7 +52,7 @@ annotation.
 ## Facades
 
 `rituals/heal_mine.py`, `heal_pr.py`, `heal_this.py`, `heal_main.py`,
-`merge.py`, `ci.py`, `answer.py`, `review.py` and `guide.py` all wrap the heal
+`fabricate.py`, `merge.py`, `ci.py`, `answer.py`, `review.py` and `guide.py` all wrap the heal
 steps. A step registers when its module is imported, and the `rituals`
 package imports every step module, so naming any one facade registers the
 whole graph. A new heal step touches no facade. A task

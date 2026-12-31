@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning].
 
 ### Added
 
+- `fabricate` turns one open issue of yours into a pull request:
+  `vekna cast fabricate --number N`. An agent plans the issue, and the plan
+  is put to you until you answer `approve` or `reject`. Any other answer goes
+  back to the agent. Once approved, the plan is built on a new branch, the
+  gate is made green, and the branch is pushed and opened as a pull request
+  that closes the issue. Nothing is written before you approve. The cast
+  needs you: under `--unattended` it stops before the plan. It needs vekna
+  3.4.0 for the approval gate.
+- `issue_branch` in `[cabinet]` names the branch `fabricate` builds on. The
+  default is `{type}/{issue}-{slug}`: the issue's type label, its number and
+  the first five words of its title. It must hold `{issue}` once.
 - The `ci` task judges the tests an agent writes for a coverage gap before
   it commits them. A second agent, in a session of its own, names each test
   that would still pass with the covered lines broken. The writer rewrites
