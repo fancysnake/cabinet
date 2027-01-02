@@ -956,11 +956,11 @@ class TestLinks:
 
 
 _AUTHORED = (
-    "gh issue list --author @me --state open --limit 200"
+    "gh issue list --author @me --state open --limit 1000"
     " --json number,title,url,body,labels,author"
 )
 _ASSIGNED = (
-    "gh issue list --assignee @me --state open --limit 200"
+    "gh issue list --assignee @me --state open --limit 1000"
     " --json number,title,url,body,labels,author"
 )
 
@@ -1092,11 +1092,21 @@ class TestIssues:
     def test_a_listing_that_hit_the_limit_says_it_was_cut_short(
         trial: Trial, full: str, empty: str
     ) -> None:
-        rows = [_issue(number) for number in range(1, 201)]
+        rows = [_issue(number) for number in range(1, 1001)]
         trial.shell.replies(when=full, stdout=json.dumps(rows))
         trial.shell.replies(when=empty, stdout="[]")
 
         assert drive(trial, lambda: _FORGE.issues([])).truncated
+
+    # A backlog a project really grows to: `answer` ends its task on a
+    # listing cut short, so this one has to come back whole.
+    @staticmethod
+    def test_a_backlog_of_a_few_hundred_is_listed_whole(trial: Trial) -> None:
+        rows = [_issue(number) for number in range(1, 204)]
+        trial.shell.replies(when=_AUTHORED, stdout=json.dumps(rows))
+        trial.shell.replies(when=_ASSIGNED, stdout="[]")
+
+        assert not drive(trial, lambda: _FORGE.issues([])).truncated
 
     @staticmethod
     def test_a_listing_that_will_not_parse(trial: Trial) -> None:

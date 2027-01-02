@@ -25,11 +25,11 @@ from cabinet.pacts.project import Project
 from cabinet.rituals.identify import identify
 
 _AUTHORED = (
-    "gh issue list --author @me --state open --limit 200"
+    "gh issue list --author @me --state open --limit 1000"
     " --json number,title,url,body,labels,author"
 )
 _ASSIGNED = (
-    "gh issue list --assignee @me --state open --limit 200"
+    "gh issue list --assignee @me --state open --limit 1000"
     " --json number,title,url,body,labels,author"
 )
 
@@ -124,7 +124,7 @@ class TestGather:
     ) -> None:
         trial.shell.replies(
             when=_AUTHORED,
-            stdout=json.dumps([_row(number) for number in range(1, 201)]),
+            stdout=json.dumps([_row(number) for number in range(1, 1001)]),
         )
         trial.shell.replies(when=_ASSIGNED, stdout="[]")
 

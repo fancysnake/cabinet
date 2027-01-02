@@ -98,11 +98,12 @@ _WRITES = ("admin", "write")
 # The login gh gives an author it has no account for.
 _GONE = "app/"
 
-# Where a listing of issues stops. Twice what the GitLab adapter pages at,
-# because gh takes a limit rather than a page size and the endpoint behind it
-# allows more — but a cap is a cap, so a listing that comes back this long is
-# reported as truncated rather than taken for the whole backlog.
-_ISSUE_PAGE = 200
+# Where a listing of issues stops. gh takes a limit rather than a page size
+# and pages the endpoint behind it itself, so the limit is set past the
+# backlog a project grows to: `answer` ends its task on a listing cut short.
+# A cap is still a cap, so a listing that comes back this long is reported as
+# truncated rather than taken for the whole backlog.
+_ISSUE_PAGE = 1000
 
 # Asked twice, once per way an issue can be yours: gh takes one of `--author`
 # and `--assignee` per listing and ANDs them when given both.

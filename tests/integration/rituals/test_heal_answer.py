@@ -299,7 +299,7 @@ class TestSettleLeft:
         trial.shell.replies(when=THREADS, stdout=_OPEN)
         rows = [
             {"number": n, "title": "t", "url": "u", "body": "", "labels": []}
-            for n in range(1, 201)
+            for n in range(1, 1001)
         ]
         trial.shell.replies(when=_ISSUES, stdout=listing(*rows))
         trial.shell.replies(when=_ISSUES, stdout="[]")
