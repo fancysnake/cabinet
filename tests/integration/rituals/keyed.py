@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from typing_extensions import override
 
 from cabinet.inits.services import Services
-from cabinet.pacts.agent import AgentProtocol, Fallen, Job, Misread, Prompt
+from cabinet.pacts.agent import AgentProtocol, Fallen, Job, Misread, Prompt, Rejected
 from cabinet.pacts.project import Project
 from cabinet.pacts.services import bind
 
@@ -45,6 +45,13 @@ class KeyedAgent(AgentProtocol):
     ) -> _OutputT | Fallen | Misread:
         self._keys.append(key)
         return Misread(reason="a keyed agent answers nothing")
+
+    @override
+    async def approved(
+        self, prompt: Prompt, *, job: Job, key: str
+    ) -> Fallen | Rejected | None:
+        self._keys.append(key)
+        return None
 
 
 class _Keyed(Services):

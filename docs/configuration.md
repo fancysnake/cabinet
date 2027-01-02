@@ -23,6 +23,7 @@ ritual runs it.
 forge = "github"                      # or "gitlab"
 base = "main"
 main_fix_branch = "fix/main-{sha}"    # must hold {sha} once
+issue_branch = "{type}/{issue}-{slug}"  # {issue} once, apart from {slug} and digits
 remote = "origin"
 gate = "mise run pr-fix"
 coverage = "mise run diff-cover"
@@ -74,6 +75,7 @@ escalated = "opus"                    # where a big or retried fix goes
 | `forge`         | `github` through `gh`, or `gitlab` through `glab`, hosted or self-hosted    |
 | `base`          | the branch every pull request is merged from                                |
 | `main_fix_branch` | the branch `heal.main` fixes a red base on; `{sha}` becomes the base's head commit, so each fix gets a name of its own, and an open pull request of yours on any branch of this shape counts as a fix already open |
+| `issue_branch`  | the branch `fabricate` builds an issue on: `{issue}` becomes the issue's number, `{type}` its type label and `{slug}` the first five words of its title. It must hold `{issue}` once, and `{issue}` must not sit directly beside `{slug}` or a digit. An open pull request of yours on a branch of this shape with the same number counts as the issue already under way |
 | `remote`        | pushed to and fetched from by name; must be https, see [the remote](#the-remote) |
 | `gate`          | the command a merge has to pass before it is committed; the merge task repairs until it does |
 | `coverage`      | the full diff coverage measurement a `covering` job runs, named to agents as a task to leave alone |

@@ -3,7 +3,8 @@
 import pytest
 
 from cabinet.mills.backlog import Backlog
-from cabinet.pacts.issues import Issue, Issues, Listing
+from cabinet.pacts.issues import Issue, Issues, Listing, Unbuildable
+from cabinet.pacts.project import Project
 
 
 def _issue(*labels: str, number: int = 1, mine: bool = False) -> Issue:
@@ -67,6 +68,51 @@ class TestUnidentified:
         labels: tuple[str, ...],
     ) -> None:
         assert Backlog().unidentified([_issue(*labels)]) == []
+
+
+class TestBuildable:
+    @staticmethod
+    def test_the_issue_with_the_number_asked_for() -> None:
+        issues = [_issue("feature", number=5), _issue("bug", number=6)]
+
+        assert Backlog().buildable(Listing(issues=issues), Project(), 6) == issues[1]
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("truncated", "reason"),
+        [
+            (False, "no open issue of yours is #7"),
+            (True, "no open issue of yours is #7, and the forge did not list them all"),
+        ],
+    )
+    def test_an_issue_that_is_not_yours_is_not(*, truncated: bool, reason: str) -> None:
+        mine = Listing(issues=[_issue("feature", number=5)], truncated=truncated)
+
+        assert Backlog().buildable(mine, Project(), 7) == Unbuildable(reason=reason)
+
+    @staticmethod
+    def test_an_epic_is_not() -> None:
+        mine = Listing(issues=[_issue("feature", "epic")])
+
+        assert Backlog().buildable(mine, Project(), 1) == Unbuildable(
+            reason="#1 is an epic: fabricate builds one plain issue"
+        )
+
+    @staticmethod
+    def test_an_untyped_issue_is_not_where_the_branch_names_the_type() -> None:
+        mine = Listing(issues=[_issue("M", number=5)])
+
+        assert Backlog().buildable(mine, Project(), 5) == Unbuildable(
+            reason="#5 wears no type label, and issue_branch names"
+            " {type}: cast identify first"
+        )
+
+    @staticmethod
+    def test_an_untyped_issue_is_where_the_branch_does_not() -> None:
+        plain = _issue("M")
+        untyped = Project(issue_branch="issue/{issue}")
+
+        assert Backlog().buildable(Listing(issues=[plain]), untyped, 1) == plain
 
 
 class TestSplit:

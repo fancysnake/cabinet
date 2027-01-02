@@ -111,8 +111,8 @@ limited to the repositories they work:
 | --------------- | -------------- | ------------------------------------------------ |
 | Metadata        | read           | every call                                       |
 | Contents        | read and write | pushing the branch                               |
-| Pull requests   | read and write | listing, comments, threads, labels, the pull request `heal.main` opens |
-| Issues          | read and write | `identify` and `labels`: issues, labels, sub-issues |
+| Pull requests   | read and write | listing, comments, threads, labels, the pull request `heal.main` or `fabricate` opens |
+| Issues          | read and write | `identify`, `labels` and `fabricate`: issues, labels, sub-issues |
 | Checks          | read           | the checks on a branch                           |
 | Actions         | read and write | the log of a failed job, and running it again    |
 

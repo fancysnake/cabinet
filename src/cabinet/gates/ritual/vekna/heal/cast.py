@@ -17,6 +17,12 @@ request. A branch its gate will not go green on is opened all the same, and
 the pull request says what stopped it. Where nothing was committed, nothing
 is opened.
 
+``fabricate`` takes no pull request either: it takes one open issue of yours
+by number, names the branch ``issue_branch`` gives it, and hands both to the
+plan. It ends first where nobody attends the cast, where the issue is an epic,
+where a pull request of yours is already open on a branch for the issue, and
+where the branch it would cut is already here.
+
 The surveys share one fetch of the remote, made after the pull requests are
 listed. Each pull request is surveyed first: whether it is behind its base,
 which of the configured CI jobs are red, how many review threads are open, and
@@ -52,11 +58,13 @@ from cabinet.pacts.heal import (
     CheckClean,
     FinishPr,
     Handoff,
+    MusterIssue,
     MusterMain,
     MusterMine,
     MusterPr,
     MusterThis,
     PickJob,
+    PlanIssue,
     Resurvey,
     Summon,
     Survey,
@@ -75,6 +83,7 @@ from cabinet.pacts.healing import (
     Unsurveyed,
     Work,
 )
+from cabinet.pacts.issues import Issue, Unbuildable
 from cabinet.pacts.project import HEAL_NEEDS, Project
 from cabinet.pacts.pulls import PullRequest, Unopened, Watched
 from cabinet.pacts.scm import ScmError
@@ -187,8 +196,12 @@ async def muster_main(run: MusterMain) -> Chart | PickJob:
         branch = await _fix_cut(project)
     except (ScmError, ForgeError) as error:
         return run.but(stopped=str(error)).to(Chart)
-    title = f"fix: make {project.base} green"
-    pull = Unopened(title=title, branch=branch, base=project.base)
+    pull = Unopened(
+        title=f"fix: make {project.base} green",
+        branch=branch,
+        base=project.base,
+        body=f"`heal.main` found `{project.base}` red and worked on it on this branch.",
+    )
     return Work(run=run, pr=pull, red=red).one_per_job().to(PickJob)
 
 
@@ -212,11 +225,81 @@ async def _base_read(run: MusterMain) -> tuple[MusterMain, list[Watched]]:
 # Stand on the fix branch, cut from the base as the remote has it now.
 async def _fix_cut(project: Project) -> str:
     scm = services().scm(project)
-    base = f"{project.remote}/{project.base}"
     await scm.fetch(forward=True)
-    branch = project.fix_branch(await scm.head(base))
-    await scm.branch(branch, base)
+    branch = project.fix_branch(await scm.head(project.base_ref))
+    await scm.branch(branch, project.base_ref)
     return branch
+
+
+# One open issue of yours, for `fabricate`: its branch named and not cut yet,
+# and the worktree standing on the base as the remote has it, which is the
+# code the plan is made against. Where a pull request of yours is already open
+# on a branch for the issue, the cast says so and ends: `heal.mine` tends that
+# one.
+@step
+async def muster_issue(mustering: MusterIssue) -> Chart | PlanIssue:
+    run = mustering.run
+    if not run.attended:
+        stopped = "fabricate puts its plan to you: cast it without --unattended"
+        return run.but(stopped=stopped).to(Chart)
+    project = run.project
+    try:
+        run, issue = await _issue_read(run, mustering.number)
+        if issue is None:
+            return run.to(Chart)
+        if isinstance(issue, Unbuildable):
+            return run.but(stopped=issue.reason).to(Chart)
+        # Untyped only where `issue_branch` names no type.
+        branch = project.branch_for(issue.number, issue.kind or "", issue.title)
+        if stopped := await _on_base(project, branch):
+            return run.but(stopped=stopped).to(Chart)
+    except (ScmError, ForgeError) as error:
+        return run.but(stopped=str(error)).to(Chart)
+    pull = Unopened(
+        title=f"{issue.kind}: {issue.title}" if issue.kind else issue.title,
+        branch=branch,
+        base=project.base,
+        body=f"Closes #{issue.number}.",
+    )
+    return PlanIssue(work=Work(run=run, pr=pull), issue=issue)
+
+
+# The issue numbered `number`, or why it cannot be built. None while a pull
+# request of yours is open on a branch for it, which is said here.
+async def _issue_read(run: Run, number: int) -> tuple[Run, Issue | Unbuildable | None]:
+    project = run.project
+    backlog = services().backlog
+    run, pulls = await _listed(run)
+    mine = backlog.merged(await services().forge(project).issues(project.bots))
+    issue = backlog.buildable(mine, project, number)
+    if isinstance(issue, Issue) and (
+        building := services().pulls.building(pulls, project, number)
+    ):
+        already = building[0]
+        emit_delta(
+            f"#{number} already has a pull request open:"
+            f" #{already.number} {already.branch}"
+        )
+        return run, None
+    return run, issue
+
+
+# Stand on the base as the remote has it now, on no branch, or say what in the
+# checkout prevents it. A `branch` left by an earlier cast would be built on as
+# it is: on an older base than the plan's, with commits the plan never covered.
+# It may hold work, so what becomes of it is yours to say.
+async def _on_base(project: Project, branch: str) -> str:
+    scm = services().scm(project)
+    if await scm.exists(branch):
+        return (
+            f"there is already a local branch {branch}: open a pull request"
+            " from it, rename it or delete it, then cast again"
+        )
+    if dirty := await uncommitted(project):
+        return dirty
+    await scm.fetch(forward=True)
+    await scm.checkout(project.base_ref, detach=True)
+    return ""
 
 
 # Read the next pull request's facts, say what it needs, and take it where

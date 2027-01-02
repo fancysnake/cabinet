@@ -4280,14 +4280,14 @@ standard = ["httptools (>=0.8.0)", "python-dotenv (>=0.13)", "pyyaml (>=5.1)", "
 
 [[package]]
 name = "vekna"
-version = "3.3.0"
+version = "3.4.0"
 description = "Run coding agents as rituals: ordinary Python programs whose steps you control"
 optional = false
 python-versions = "<3.16,>=3.11"
 groups = ["main"]
 files = [
-    {file = "vekna-3.3.0-py3-none-any.whl", hash = "sha256:fd95122b91df1d4e2a9f871495e859487924cc93848723e84f92dfb12f39897d"},
-    {file = "vekna-3.3.0.tar.gz", hash = "sha256:5d1035a01a8279860fa304009517757d78b9678c1d741e8efdcbb0c112c999ad"},
+    {file = "vekna-3.4.0-py3-none-any.whl", hash = "sha256:ee682596a76d818fcba56e4594ea3cdaecd6d97f5af9013e59af9735ba2b2b28"},
+    {file = "vekna-3.4.0.tar.gz", hash = "sha256:107b70b5547687e04c02b830a847174681b86194400e5ed263fe5c1670db1a1a"},
 ]
 
 [package.dependencies]
@@ -4546,4 +4546,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "2c594cefcf6bc141d2f44c589caad6d3fc77ba30d2b79c5c2d1554aea6c184f1"
+content-hash = "0cee40d3102bcd46c958efe3b0f3b50928b9fec9795faf76ad04ecab597380bb"

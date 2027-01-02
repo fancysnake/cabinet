@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 A [vekna](https://vekna.fancysnake.dev) **tome**: pull request and issue
-maintenance rituals (`heal.mine`, `heal.this`, `heal.main`, `merge`, `ci`, `answer`, `review`, `guide`,
+maintenance rituals (`heal.mine`, `heal.this`, `heal.main`, `fabricate`, `merge`, `ci`, `answer`, `review`, `guide`,
 `identify`, `labels`, `labels.heal`, `labels.identify`) packaged under `src/cabinet` and cast from other
 repositories via `vekna cast <ritual>`. The repo is also a Claude Code plugin
 marketplace (`.claude-plugin/marketplace.json`) whose
@@ -108,7 +108,7 @@ bound to that carrier's own steps — is the one way across. A new step gets a n
 
 ### Facades
 
-Each `rituals/<name>.py` wraps a module in `gates/ritual/vekna/` (`heal.mine`, `heal.pr`, `heal.this`, `heal.main`, `merge`, `ci`, `answer`, `review` and `guide` share the `heal/` package, whose `__init__` imports each task module; a new heal task is a module there).
+Each `rituals/<name>.py` wraps a module in `gates/ritual/vekna/` (`heal.mine`, `heal.pr`, `heal.this`, `heal.main`, `fabricate`, `merge`, `ci`, `answer`, `review` and `guide` share the `heal/` package, whose `__init__` imports each task module; a new heal task is a module there).
 A step registers when its module is imported, and `rituals/__init__.py` imports
 `rituals/steps.py`, which imports all three step modules. So naming any facade
 registers the whole graph, and a new step touches no facade (`test_facade.py`

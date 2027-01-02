@@ -35,6 +35,12 @@ Grouped by school, the way a spellbook is.
   is behind its base, it merges the base in, has an agent resolve any
   conflicts, makes the gate green, and pushes. Like *Mending*: what was split
   is joined.
+- **`fabricate`**: turns one open issue of yours into a pull request. An agent
+  plans the issue and the plan is put to you until you approve or reject it.
+  Once approved it is built on a branch, the gate is made green, and the
+  branch is pushed and opened as a pull request that closes the issue, for
+  `heal.mine` to tend. Nothing is written before you approve, and it never
+  merges. Like *Fabricate*: raw material made into a finished thing.
 
 ### Abjuration
 
@@ -85,6 +91,7 @@ vekna cast heal.mine [--plan-only true] [--bound N] [--batch N] [--tasks merge,c
 vekna cast heal.pr --number N [--plan-only true] [--bound N] [--batch N] [--tasks merge,ci]
 vekna cast heal.this [--plan-only true] [--bound N] [--batch N] [--tasks merge,ci]
 vekna cast heal.main [--plan-only true] [--bound N]
+vekna cast fabricate --number N [--bound N]
 vekna cast merge [--plan-only true] [--bound N]
 vekna cast ci [--plan-only true] [--bound N]
 vekna cast answer [--plan-only true] [--bound N] [--batch N]

@@ -61,7 +61,12 @@ _SURVEYED = Surveyed(
     number=None, branch="main", url="", todos=["ci"], red=[_CHECKS], threads=0
 )
 _NOTHING = Surveyed(number=None, branch="main", url="", todos=[], red=[], threads=0)
-_FIX = Unopened(title="fix: make main green", branch=_BRANCH, base="main")
+_FIX = Unopened(
+    title="fix: make main green",
+    branch=_BRANCH,
+    base="main",
+    body="`heal.main` found `main` red and worked on it on this branch.",
+)
 
 
 def _pulls(trial: Trial, *rows: dict[str, object]) -> None:

@@ -24,6 +24,12 @@ class Misread(BaseModel):
     reason: str
 
 
+# You said no to what the agent proposed. Not a failure of the agent's: the
+# call ended the way you chose.
+class Rejected(BaseModel):
+    pass
+
+
 # The `heal` plugin's skills, by the names Claude Code lists them under. A
 # call that names one fails where the plugin is not installed.
 RESOLVE_CONFLICT: Final = "heal:resolve-conflict"
@@ -68,3 +74,12 @@ class AgentProtocol(Protocol):
         key: str | None = None,
         escalated: bool = False,
     ) -> _OutputT | Fallen | Misread: ...
+
+    # Each answer of the agent's is put to you: `approve` and `reject` end the
+    # call, and any other word of yours goes back to the agent, whose next
+    # answer is put to you. The key is required: the discussion is one thread,
+    # and a later call on the key carries on from what was approved, which is
+    # why nothing hands the text back.
+    async def approved(
+        self, prompt: Prompt, *, job: Job, key: str
+    ) -> Fallen | Rejected | None: ...

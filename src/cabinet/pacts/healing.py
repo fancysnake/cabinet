@@ -75,6 +75,13 @@ class HealPr(Sweep):
     number: Annotated[int, Field(ge=1)]
 
 
+# One open issue, by number: what `fabricate` plans, builds and opens a pull
+# request for.
+class Fabricate(Components):
+    number: Annotated[int, Field(ge=1)]
+    bound: Bound = 3
+
+
 # A branch `heal.mine` handed to a cast of its own.
 class Queued(BaseModel):
     pr: PullRequest
@@ -181,7 +188,8 @@ class Run(Hop):
     attended: bool
     batch: Batch = BATCH
     # Which tasks this cast may work: every one for `heal`, one for a task
-    # ritual, none for a plan. The survey still says everything a branch needs.
+    # ritual, none for a plan or `fabricate`. The survey still says everything a
+    # branch needs.
     tasks: list[Task] = Field(default_factory=_tasks)
     queue: list[PullRequest] = Field(default_factory=list)
     surveyed: list[Surveyed | Unsurveyed] = Field(default_factory=list)
@@ -278,11 +286,11 @@ class Run(Hop):
             if isinstance(row, Surveyed) and "answer" in row.todos
         ]
 
-    # Whether the ending has anything to say past the lines the survey
-    # already said. A plan adds nothing to those, bar a listing cut short,
-    # which they would pass off as the whole of it.
+    # Whether the ending has anything to say past the lines already said. A
+    # plan adds nothing to the survey's, bar a listing cut short, which they
+    # would pass off as the whole of it.
     def has_news(self) -> bool:
-        return bool(self.stopped or self.tasks or self.truncated)
+        return bool(self.stopped or self.tasks or self.checked or self.truncated)
 
     # `pull` taken with the tasks it will get and the red checks `ci` works
     # through. A fresh `Work` per pull request, so no budget survives the

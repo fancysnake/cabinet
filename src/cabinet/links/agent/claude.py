@@ -14,11 +14,18 @@ from typing import TypeVar, assert_never
 from claude_agent_sdk import ClaudeSDKError
 from pydantic import BaseModel
 from typing_extensions import override
-from vekna.folio.coding import CodingOpts, CodingOutputError, Session, coding
+from vekna.folio.coding import (
+    ApprovalRejectedError,
+    CodingOpts,
+    CodingOutputError,
+    Session,
+    approved,
+    coding,
+)
 from vekna.folio.coding_claude import ClaudeOptions
 from vekna.lexicon import RitualError
 
-from cabinet.pacts.agent import AgentProtocol, Fallen, Job, Misread, Prompt
+from cabinet.pacts.agent import AgentProtocol, Fallen, Job, Misread, Prompt, Rejected
 from cabinet.pacts.project import Project
 
 _LOG = logging.getLogger(__name__)
@@ -126,3 +133,27 @@ class ClaudeAgent(AgentProtocol):
                 key=key,
             )
         )
+
+    # A rejection is a `RitualError` too, so it is read before `_guarded`
+    # takes every one of those for a dead agent.
+    @override
+    async def approved(
+        self, prompt: Prompt, *, job: Job, key: str
+    ) -> Fallen | Rejected | None:
+        async def discussed() -> Rejected | None:
+            try:
+                await approved(
+                    prompt.text,
+                    key=key,
+                    opts=self._opts(prompt, job, escalated=False),
+                    session=_session(key),
+                )
+            except ApprovalRejectedError:
+                return Rejected()
+            return None
+
+        answered = await _guarded(discussed)
+        # A misread is no approval, and `None` would say it was one.
+        if isinstance(answered, Misread):
+            return Fallen(reason=answered.reason)
+        return answered

@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from typing_extensions import override
 
 from cabinet.inits.services import Services
-from cabinet.pacts.agent import AgentProtocol, Fallen, Job, Misread, Prompt
+from cabinet.pacts.agent import AgentProtocol, Fallen, Job, Misread, Prompt, Rejected
 from cabinet.pacts.project import Project
 from cabinet.pacts.services import bind
 
@@ -47,6 +47,12 @@ class FallingAgent(AgentProtocol):
     ) -> _OutputT | Fallen | Misread:
         if isinstance(self._answered, output):
             return self._answered
+        return Fallen(reason="the agent stopped mid-flight: boom")
+
+    @override
+    async def approved(
+        self, prompt: Prompt, *, job: Job, key: str
+    ) -> Fallen | Rejected | None:
         return Fallen(reason="the agent stopped mid-flight: boom")
 
 

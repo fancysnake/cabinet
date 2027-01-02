@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from cabinet.pacts.agent import AgentProtocol, Prompt
     from cabinet.pacts.forge import ForgeProtocol
     from cabinet.pacts.healing import Facts, Run, Surveyed, Unsurveyed
-    from cabinet.pacts.issues import Identifying, Issue, Issues, Listing
+    from cabinet.pacts.issues import Identifying, Issue, Issues, Listing, Unbuildable
     from cabinet.pacts.project import Project
     from cabinet.pacts.pulls import Board, PullRequest
     from cabinet.pacts.repairs import Attempt, Failing, Reading, Ruling, Weak
@@ -42,6 +42,11 @@ class PullsProtocol(Protocol):
         self, pulls: list[PullRequest], project: Project
     ) -> list[PullRequest]: ...
 
+    # The open pull requests on a branch `fabricate` builds issue `number` on.
+    def building(
+        self, pulls: list[PullRequest], project: Project, number: int
+    ) -> list[PullRequest]: ...
+
 
 class TodosProtocol(Protocol):
     # What the base needs: `ci` where a configured job is red on `board`.
@@ -59,6 +64,11 @@ class BacklogProtocol(Protocol):
 
     # The issues without a type, or without a size unless they are an epic.
     def unidentified(self, issues: list[Issue]) -> list[Issue]: ...
+
+    # The open issue numbered `number`, or why `fabricate` cannot build it.
+    def buildable(
+        self, mine: Listing, project: Project, number: int
+    ) -> Issue | Unbuildable: ...
 
     # The issues an agent nobody attends may read, and the ones it may not.
     def split(self, issues: list[Issue]) -> tuple[list[Issue], list[Issue]]: ...
@@ -125,6 +135,13 @@ class PromptsProtocol(Protocol):
     def identify(
         self, project: Project, issues: list[Issue], *, briefed: bool
     ) -> Prompt: ...
+
+    # Asked for a plan of `issue` that is put to you, and built only once you
+    # approve it.
+    def plan(self, project: Project, issue: Issue) -> Prompt: ...
+
+    # Said in the session that wrote the plan, once you approved it.
+    def build(self, project: Project) -> Prompt: ...
 
 
 class RepairsProtocol(Protocol):

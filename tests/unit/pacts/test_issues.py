@@ -4,7 +4,15 @@ from typing import get_args
 
 import pytest
 
-from cabinet.pacts.issues import EPIC, ISSUE_LABELS, KINDS, SIZES, IdentifiedItem, Kind
+from cabinet.pacts.issues import (
+    EPIC,
+    ISSUE_LABELS,
+    KINDS,
+    SIZES,
+    IdentifiedItem,
+    Issue,
+    Kind,
+)
 
 # A hex triplet without the hash, the way GitHub takes it.
 _HEX = 6
@@ -53,3 +61,23 @@ class TestWanted:
         item = IdentifiedItem(number=1, kind="feature", size="L", epic=True)
 
         assert item.wanted() == ["feature", EPIC]
+
+
+class TestIssue:
+    @staticmethod
+    def test_the_type_is_the_type_label_it_wears() -> None:
+        issue = Issue(number=1, title="t", url="u", labels=["L", "bug", EPIC])
+
+        assert issue.kind == "bug"
+        assert issue.epic
+
+    @staticmethod
+    def test_an_issue_with_no_type_label_has_no_type() -> None:
+        assert Issue(number=1, title="t", url="u", labels=["M"]).kind is None
+
+    @staticmethod
+    def test_an_issue_with_no_type_label_has_none() -> None:
+        issue = Issue(number=1, title="t", url="u", labels=["backlog"])
+
+        assert not issue.kind
+        assert not issue.epic

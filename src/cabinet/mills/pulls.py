@@ -38,3 +38,9 @@ class Pulls(PullsProtocol):
     @override
     def fixing(self, pulls: list[PullRequest], project: Project) -> list[PullRequest]:
         return [pull for pull in pulls if project.fixes_main(pull.branch)]
+
+    @override
+    def building(
+        self, pulls: list[PullRequest], project: Project, number: int
+    ) -> list[PullRequest]:
+        return [pull for pull in pulls if project.builds(pull.branch, number)]
