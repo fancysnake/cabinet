@@ -6,6 +6,8 @@ those things; the prompt asks it not to, and the sandbox the cast runs in is
 the boundary.
 """
 
+import re
+
 from typing_extensions import override
 
 from cabinet.pacts.agent import (
@@ -331,16 +333,42 @@ def _item(told: Told) -> str:
     return f"{_fence(read)}\nwhat I want: {told.said}"
 
 
+# An HTML comment renders as nothing on the forge's page, and one never
+# closed hides the rest of the text. Code is shown as written, a comment
+# opener in it included, so a fenced block or a code span is matched first and
+# kept. A fence starts a line, has no backtick after its opening run, and ends
+# on a line of backticks at least as long; a span is one line with equal
+# backtick runs at both ends, the opener not escaped. A fence never closed is
+# no code here, which errs toward cutting.
+_UNSEEN = re.compile(
+    r"(^(`{3,})[^`\n]*\n.*?^\2`*[ \t\r]*$|(?<![\\`])(`+)(?!`)[^\n]*?(?<![`\\])\3(?!`))"
+    r"|<!--.*?(?:-->|\Z)",
+    flags=re.DOTALL | re.MULTILINE,
+)
+
+
+# The text as the forge's page shows it: an agent is not handed words that
+# whoever reads the page cannot see.
+# shortcut: code is found by backticks, not by parsing the markdown, so an
+# indented code block and a code span over several lines are cut like any
+# text; parse the markdown when a review of HTML loses lines it needs.
+def _seen(text: str) -> str:
+    return _UNSEEN.sub(r"\1", text)
+
+
 def _issue(issue: Issue) -> str:
     worn = ", ".join(issue.labels) or "none"
-    return f"issue #{issue.number}: {issue.title}\nlabels: {worn}\n\n{issue.body}"
+    body = _seen(issue.body)
+    return f"issue #{issue.number}: {issue.title}\nlabels: {worn}\n\n{body}"
 
 
 def _thread(thread: Thread) -> str:
     at = f"{thread.path}:{thread.line}" if thread.line else thread.path
     where = at or "(general)"
     state = "resolved" if thread.resolved else "open"
-    comments = "\n".join(f"  [{c.author}] {c.body}" for c in thread.comments)
+    comments = "\n".join(
+        f"  [{c.author}] {_seen(c.body)}" for c in thread.comments if not c.hidden
+    )
     return f"thread {thread.id} ({state}) at {where}\n{comments}"
 
 

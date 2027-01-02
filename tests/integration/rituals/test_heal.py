@@ -58,6 +58,7 @@ from tests.conftest import (
     node,
     page,
     row,
+    strangers,
     threads_page,
     viewed,
     watched,
@@ -413,6 +414,7 @@ class TestSurvey:
     ) -> None:
         trial.shell.replies(when=board(), stdout=_RED)
         trial.shell.replies(when=THREADS, stdout=_OPEN)
+        strangers(trial)
         trial.shell.replies(when=_BEHIND, exit_code=1)
 
         transition = trial.walk(survey, _planning(pull, project))
@@ -493,6 +495,7 @@ class TestSurvey:
     ) -> None:
         trial.shell.replies(when=board(), stdout=_RED)
         trial.shell.replies(when=THREADS, stdout=_OPEN)
+        strangers(trial)
         trial.shell.replies(when=_BEHIND, exit_code=1)
         run = _surveying(pull, project)
 
@@ -512,6 +515,7 @@ class TestSurvey:
     ) -> None:
         trial.shell.replies(when=board(), stdout=_GREEN)
         trial.shell.replies(when=THREADS, stdout=_OPEN)
+        strangers(trial)
         run = Survey(project=project, attended=True, queue=[pull])
 
         transition = trial.walk(survey, run)
@@ -748,6 +752,7 @@ class TestResurvey:
         trial.shell.replies(when=VIEW, stdout=viewed("pr::thermo"))
         trial.shell.replies(when=board(), stdout=_GREEN)
         trial.shell.replies(when=THREADS, stdout=_OPEN)
+        strangers(trial)
         reviewed = _reviewed(work)
 
         assert trial.walk(resurvey, reviewed.to(Resurvey)) == reviewed.handed(
@@ -777,6 +782,7 @@ class TestResurvey:
         trial.shell.replies(when=VIEW, stdout=viewed("pr::thermo"))
         trial.shell.replies(when=board(), stdout=_RED)
         trial.shell.replies(when=THREADS, stdout=_OPEN)
+        strangers(trial)
         reviewed = _reviewed(work).model_copy(update={"taken": ["review", "ci"]})
 
         assert trial.walk(resurvey, reviewed.to(Resurvey)) == reviewed.handed(

@@ -12,7 +12,16 @@ from cabinet.pacts.forge import ForgeError
 from cabinet.pacts.heal import Chart, QualityReview, SetAside, Tend
 from cabinet.pacts.project import Project
 from cabinet.pacts.services import services
-from cabinet.pacts.threads import Finding, Findings
+from cabinet.pacts.threads import Finding, Findings, screened
+
+
+# What the row says of the comments the agent was not given, so a review that
+# repeats a stranger's point is one you can account for.
+def _left_out(count: int) -> str:
+    if not count:
+        return ""
+    were = "comment was" if count == 1 else "comments were"
+    return f"{count} {were} left out of what the review agent read"
 
 
 # Post the review and label the branch: the one task with no budget and no
@@ -27,9 +36,11 @@ async def quality_review(work: QualityReview) -> Tend | SetAside | Chart:
     project = work.run.project
     number = work.pr.number
     try:
-        threads = await services().forge(project).threads(number, project.bots)
+        found = await services().forge(project).threads(number, project.bots)
     except ForgeError as error:
         return work.noting(str(error)).to(SetAside)
+    threads, left = screened(found)
+    work = work.noting(_left_out(left))
     prompt = services().prompts.review(
         project, base=work.base_ref, threads=threads, reason=work.reason
     )

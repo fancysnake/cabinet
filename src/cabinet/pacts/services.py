@@ -60,6 +60,9 @@ class BacklogProtocol(Protocol):
     # The issues without a type, or without a size unless they are an epic.
     def unidentified(self, issues: list[Issue]) -> list[Issue]: ...
 
+    # The issues an agent nobody attends may read, and the ones it may not.
+    def split(self, issues: list[Issue]) -> tuple[list[Issue], list[Issue]]: ...
+
 
 class VerdictsProtocol(Protocol):
     # Both streams, trimmed to the budget an agent is worth reading.

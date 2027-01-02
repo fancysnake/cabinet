@@ -90,8 +90,9 @@ class ForgeProtocol(Protocol):
     async def issue(self, title: str, body: str) -> Opened: ...
 
     # Every open issue you opened and every one you are assigned, as the forge
-    # listed them, and whether it would list them all.
-    async def issues(self) -> Issues: ...
+    # listed them, and whether it would list them all. An issue a login in
+    # `bots` opened is an app's.
+    async def issues(self, bots: Sequence[str]) -> Issues: ...
 
     # The same bargain as `label`, on an issue: an issue and a pull request are
     # different things to both forges' clients, and only one command edits each.

@@ -11,7 +11,17 @@ from cabinet.pacts.forge import ForgeError
 from cabinet.pacts.issues import Issue, Issues, Opened
 from cabinet.pacts.pulls import Board, Check, PullRequest
 from cabinet.pacts.threads import ITEM, Comment, Finding, Posted, Thread, settles
-from tests.conftest import LIST, VIEW, comment, drive, node, page, threads_page
+from tests.conftest import (
+    LIST,
+    PERMISSION,
+    VIEW,
+    comment,
+    drive,
+    node,
+    page,
+    strangers,
+    threads_page,
+)
 
 _FORGE = GithubForge()
 
@@ -234,6 +244,7 @@ class TestThreads:
         settled = node("PRRT_2", page([]), resolved=True)
         trial.shell.replies(when=_GRAPHQL, stdout=threads_page(page([held, settled])))
         _remarks(trial)
+        strangers(trial)
 
         assert drive(trial, lambda: _FORGE.threads(7, [])) == [
             _THREAD,
@@ -262,6 +273,7 @@ class TestThreads:
             when=_GRAPHQL, stdout=threads_page(page([node("PRRT_1", written)]))
         )
         _remarks(trial)
+        strangers(trial)
 
         [thread] = drive(trial, lambda: _FORGE.threads(7, []))
 
@@ -274,10 +286,24 @@ class TestThreads:
             when=_GRAPHQL, stdout=threads_page(page([node("PRRT_1", written)]))
         )
         _remarks(trial)
+        strangers(trial)
 
         [thread] = drive(trial, lambda: _FORGE.threads(7, ["alice"]))
 
         assert [one.bot for one in thread.comments] == [True, False]
+
+    @staticmethod
+    def test_a_comment_gh_says_is_minimized_is_hidden(trial: Trial) -> None:
+        written = page([comment(101) | {"isMinimized": True}, comment(102)])
+        trial.shell.replies(
+            when=_GRAPHQL, stdout=threads_page(page([node("PRRT_1", written)]))
+        )
+        _remarks(trial)
+        strangers(trial)
+
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
+
+        assert [one.hidden for one in thread.comments] == [True, False]
 
     @staticmethod
     def test_threads_past_the_first_page_are_asked_for(trial: Trial) -> None:
@@ -286,6 +312,7 @@ class TestThreads:
         trial.shell.replies(when=_GRAPHQL, stdout=threads_page(first))
         trial.shell.replies(when=_GRAPHQL, stdout=threads_page(second))
         _remarks(trial)
+        strangers(trial)
 
         assert drive(trial, lambda: _FORGE.threads(7, [])) == [
             _open("PRRT_1", 101),
@@ -313,6 +340,7 @@ class TestThreads:
         trial.shell.replies(when=_GRAPHQL, stdout=_comments_page(rest))
         trial.shell.replies(when=_GRAPHQL, stdout=_comments_page(page([])))
         _remarks(trial)
+        strangers(trial)
 
         found = drive(trial, lambda: _FORGE.threads(7, []))
 
@@ -410,6 +438,16 @@ class TestThreads:
         assert '.user.login == "me"' in trial.shell.commands[-1]
 
     @staticmethod
+    def test_a_plain_comment_gh_says_is_minimized_is_hidden(trial: Trial) -> None:
+        trial.shell.replies(when=_GRAPHQL, stdout=threads_page(page([])))
+        _remarks(trial, _remark(_ITEM_URL, _ITEM) | {"hidden": True})
+
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
+
+        assert thread.comments[0].hidden
+        assert "hidden: (.minimized != null)" in trial.shell.commands[-1]
+
+    @staticmethod
     def test_plain_comments_in_the_wrong_shape_are_said(trial: Trial) -> None:
         trial.shell.replies(when=_GRAPHQL, stdout=threads_page(page([])))
         trial.shell.replies(when=_USER, stdout="me\n")
@@ -427,6 +465,65 @@ class TestThreads:
         [thread] = drive(trial, lambda: _FORGE.threads(7, []))
 
         assert thread.resolved
+
+
+class TestThreadWriters:
+    # What an author is to the repository is asked for, once however many
+    # comments they wrote: the word GitHub puts on a comment says only that
+    # they belong, at any permission.
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("permission", "writes"),
+        [("admin\n", True), ("write\n", True), ("read\n", False), ("none\n", False)],
+    )
+    def test_a_comment_by_someone_who_can_write_is_a_collaborator_s(
+        trial: Trial, permission: str, *, writes: bool
+    ) -> None:
+        written = page([comment(101), comment(102)])
+        trial.shell.replies(
+            when=_GRAPHQL, stdout=threads_page(page([node("PRRT_1", written)]))
+        )
+        trial.shell.replies(when=PERMISSION, stdout=permission)
+        _remarks(trial)
+
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
+
+        assert [one.collaborator for one in thread.comments] == [writes, writes]
+        assert trial.shell.commands.count(_REVIEWER) == 1
+
+    # What gh will not vouch for is not vouched for here.
+    @staticmethod
+    def test_a_permission_gh_will_not_give_is_no_collaborator(trial: Trial) -> None:
+        written = page([comment(101)])
+        trial.shell.replies(
+            when=_GRAPHQL, stdout=threads_page(page([node("PRRT_1", written)]))
+        )
+        trial.shell.replies(when=PERMISSION, exit_code=1, stderr="403")
+        _remarks(trial)
+
+        [thread] = drive(trial, lambda: _FORGE.threads(7, []))
+
+        assert not thread.comments[0].collaborator
+
+    # You, an app and a login the project names are known without a call.
+    @staticmethod
+    def test_the_comments_of_you_and_apps_cost_no_call(trial: Trial) -> None:
+        app = {"login": "coderabbitai", "__typename": "Bot"}
+        written = page(
+            [
+                comment(101, mine=True),
+                comment(102) | {"author": app},
+                comment(103, author="alice"),
+            ]
+        )
+        trial.shell.replies(
+            when=_GRAPHQL, stdout=threads_page(page([node("PRRT_1", written)]))
+        )
+        _remarks(trial)
+
+        drive(trial, lambda: _FORGE.threads(7, ["alice"]))
+
+        assert not any("permission" in command for command in trial.shell.commands)
 
 
 class TestBoard:
@@ -860,12 +957,18 @@ class TestLinks:
 
 _AUTHORED = (
     "gh issue list --author @me --state open --limit 200"
-    " --json number,title,url,body,labels"
+    " --json number,title,url,body,labels,author"
 )
 _ASSIGNED = (
     "gh issue list --assignee @me --state open --limit 200"
-    " --json number,title,url,body,labels"
+    " --json number,title,url,body,labels,author"
 )
+
+
+_PERMISSION = (
+    "gh api repos/{owner}/{repo}/collaborators/alice/permission --jq .permission"
+)
+_REVIEWER = _PERMISSION.replace("alice", "reviewer")
 
 
 def _issue(number: int, **extra: object) -> dict[str, object]:
@@ -889,7 +992,7 @@ class TestIssues:
         trial.shell.replies(when=_ASSIGNED, stdout=json.dumps([_issue(4)]))
         four = Issue(number=4, title="issue 4", url="https://github.com/o/r/issues/4")
 
-        assert drive(trial, _FORGE.issues) == Issues(
+        assert drive(trial, lambda: _FORGE.issues([])) == Issues(
             authored=[
                 Issue(
                     number=9,
@@ -901,6 +1004,83 @@ class TestIssues:
             ],
             assigned=[four],
         )
+        assert trial.shell.commands == [_AUTHORED, _ASSIGNED]
+
+    # A listed issue does not say what its author is to the repository, so
+    # each author is asked about, once however many issues they opened.
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("permission", "writes"),
+        [("admin\n", True), ("write\n", True), ("read\n", False), ("none\n", False)],
+    )
+    def test_someone_else_s_issue_is_asked_about_once(
+        trial: Trial, permission: str, *, writes: bool
+    ) -> None:
+        alice = {"login": "alice"}
+        trial.shell.replies(when=_AUTHORED, stdout="[]")
+        trial.shell.replies(
+            when=_ASSIGNED,
+            stdout=json.dumps([_issue(4, author=alice), _issue(5, author=alice)]),
+        )
+        trial.shell.replies(when=_PERMISSION, stdout=permission)
+
+        assigned = drive(trial, lambda: _FORGE.issues([])).assigned
+
+        assert [one.author for one in assigned] == ["alice", "alice"]
+        assert [one.collaborator for one in assigned] == [writes, writes]
+        assert trial.shell.commands == [_AUTHORED, _ASSIGNED, _PERMISSION]
+
+    # What gh will not vouch for is not vouched for here.
+    @staticmethod
+    def test_a_permission_gh_will_not_give_is_no_collaborator(trial: Trial) -> None:
+        trial.shell.replies(when=_AUTHORED, stdout="[]")
+        trial.shell.replies(
+            when=_ASSIGNED, stdout=json.dumps([_issue(4, author={"login": "alice"})])
+        )
+        trial.shell.replies(when=_PERMISSION, exit_code=1, stderr="403")
+
+        [issue] = drive(trial, lambda: _FORGE.issues([])).assigned
+
+        assert not issue.collaborator
+
+    @staticmethod
+    def test_your_own_issue_and_an_app_s_cost_no_call(trial: Trial) -> None:
+        yours = _issue(4, author={"login": "me"})
+        app = _issue(5, author={"login": "app/renovate", "is_bot": True})
+        trial.shell.replies(when=_AUTHORED, stdout=json.dumps([yours]))
+        trial.shell.replies(when=_ASSIGNED, stdout=json.dumps([yours, app]))
+
+        assigned = drive(trial, lambda: _FORGE.issues([])).assigned
+
+        assert [one.bot for one in assigned] == [False, True]
+        assert trial.shell.commands == [_AUTHORED, _ASSIGNED]
+
+    # gh writes an author it has no account for as an app named nothing.
+    @staticmethod
+    def test_an_account_that_is_gone_is_no_app(trial: Trial) -> None:
+        gone = _issue(4, author={"login": "app/", "is_bot": True})
+        trial.shell.replies(when=_AUTHORED, stdout="[]")
+        trial.shell.replies(when=_ASSIGNED, stdout=json.dumps([gone]))
+
+        [issue] = drive(trial, lambda: _FORGE.issues([])).assigned
+
+        assert not issue.bot
+        assert not issue.collaborator
+        assert not issue.known
+        assert not issue.author
+        assert trial.shell.commands == [_AUTHORED, _ASSIGNED]
+
+    # A login the project names is an app's, and costs no call.
+    @staticmethod
+    def test_a_login_the_project_names_is_an_app(trial: Trial) -> None:
+        trial.shell.replies(when=_AUTHORED, stdout="[]")
+        trial.shell.replies(
+            when=_ASSIGNED, stdout=json.dumps([_issue(4, author={"login": "alice"})])
+        )
+
+        [issue] = drive(trial, lambda: _FORGE.issues(["alice"])).assigned
+
+        assert issue.bot
         assert trial.shell.commands == [_AUTHORED, _ASSIGNED]
 
     # A listing as long as the limit is a listing with no end in sight, and
@@ -916,11 +1096,11 @@ class TestIssues:
         trial.shell.replies(when=full, stdout=json.dumps(rows))
         trial.shell.replies(when=empty, stdout="[]")
 
-        assert drive(trial, _FORGE.issues).truncated
+        assert drive(trial, lambda: _FORGE.issues([])).truncated
 
     @staticmethod
     def test_a_listing_that_will_not_parse(trial: Trial) -> None:
         trial.shell.replies(when=_AUTHORED, stdout="[{}]")
 
         with pytest.raises(ForgeError, match="issues this could not read"):
-            drive(trial, _FORGE.issues)
+            drive(trial, lambda: _FORGE.issues([]))

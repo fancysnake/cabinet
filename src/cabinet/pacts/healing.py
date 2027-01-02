@@ -496,9 +496,14 @@ class Work(Budgeted, Handing, Hop):
         return Checked.of(self.pr, outcome, unpushed=unpushed, note=note)
 
     # The cast gives up with a pull request in flight: it goes into the report
-    # as blocked, because the branch is left wherever the failure left it.
+    # as blocked, because the branch is left wherever the failure left it. What
+    # the branch had already noted stays with it.
     def abandoned(self, reason: str) -> Run:
-        row = self.checked("blocked", unpushed=None, note=f"left mid-flight: {reason}")
+        row = self.checked(
+            "blocked",
+            unpushed=None,
+            note=joined(f"left mid-flight: {reason}", self.note),
+        )
         return self.run.rowed(row).but(stopped=reason)
 
 

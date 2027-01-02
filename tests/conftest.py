@@ -169,6 +169,10 @@ def node(
     }
 
 
+# What `gh api` answers to who can write, for any login.
+PERMISSION = "gh api repos/{owner}/{repo}/collaborators/*/permission*"
+
+
 # What `gh api graphql` answers for one page of a pull request's threads.
 def threads_page(connection: dict[str, object]) -> str:
     return json.dumps(
@@ -242,3 +246,8 @@ def drive(trial: Trial, call: Callable[[], Awaitable[_ResultT]]) -> _ResultT:
 
     trial.walk(driven, _Driven())
     return came[0]
+
+
+# Everybody who commented is asked about once, and nobody can write.
+def strangers(trial: Trial) -> None:
+    trial.shell.replies(when=PERMISSION, stdout="none\n", always=True)

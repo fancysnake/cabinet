@@ -28,6 +28,19 @@ class Issue(BaseModel):
     # Opened by whoever the forge's client is logged in as, rather than only
     # assigned to them.
     mine: bool = False
+    # Who opened it, by login; empty where the forge would not say.
+    author: str = ""
+    # Opened by an app, where the forge says so (GitHub does, GitLab does not),
+    # or by a login the project names as one.
+    bot: bool = False
+    # Opened by someone the forge says can write to the repository.
+    collaborator: bool = False
+
+    # Whether an agent nobody attends reads it: opened by you, an app or a
+    # collaborator. Anyone can assign you an issue's worth of their own words.
+    @property
+    def known(self) -> bool:
+        return self.mine or self.bot or self.collaborator
 
 
 # Your open issues as the forge lists them: the ones you opened and the ones
@@ -160,10 +173,11 @@ class Pinned(BaseModel):
         return self.item.number
 
 
-# An issue nothing went on: the agent did not answer for it, or it was on the
-# page the cast stopped on.
+# An issue nothing went on: the agent did not answer for it, it was on the
+# page the cast stopped on, or nobody the project knows opened it and the
+# agent was not given it.
 class Left(BaseModel):
-    outcome: Literal["missed", "stopped"]
+    outcome: Literal["missed", "stopped", "outside"]
     number: int
 
 
