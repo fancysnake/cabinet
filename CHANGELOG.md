@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning].
   still reads every author's threads.
 - `identify` reads `bots` from `[cabinet]`.
 
+### Fixed
+
+- On GitHub, `answer` and `identify` list up to 1000 of your open issues, not
+  200. Past 200 open issues, `answer` ended its task before it read a thread,
+  on every cast.
+
 ## [10.0.0] - 2026-12-31
 
 ### Added
