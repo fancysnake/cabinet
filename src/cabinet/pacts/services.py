@@ -70,6 +70,9 @@ class BacklogProtocol(Protocol):
         self, mine: Listing, project: Project, number: int
     ) -> Issue | Unbuildable: ...
 
+    # The issues an agent nobody attends may read, and the ones it may not.
+    def split(self, issues: list[Issue]) -> tuple[list[Issue], list[Issue]]: ...
+
 
 class VerdictsProtocol(Protocol):
     # Both streams, trimmed to the budget an agent is worth reading.

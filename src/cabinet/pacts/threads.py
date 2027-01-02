@@ -19,6 +19,15 @@ class Comment(BaseModel):
     # Written by an app, where the forge says so (GitHub does, GitLab does
     # not), or by a login `bots` names.
     bot: bool = False
+    # Written by someone the forge says can write to the repository.
+    collaborator: bool = False
+    # Hidden on the forge's page, where the forge can hide one (GitHub can).
+    hidden: bool = False
+
+    # Written by you, a bot or a collaborator: anyone else can comment too.
+    @property
+    def known(self) -> bool:
+        return self.mine or self.bot or self.collaborator
 
 
 # Hidden in what `answer` posts, so the forge records how far a round got:
@@ -95,6 +104,7 @@ class Remark(BaseModel):
     author: str
     body: str
     mine: bool = False
+    hidden: bool = False
 
 
 # Hidden in every item the review posts, so a plain comment is known for one
@@ -117,11 +127,36 @@ def remarked(remarks: Sequence[Remark]) -> list[Thread]:
             id=one.ref,
             resolved=any(settles(one.ref) in other.body for other in mine),
             plain=True,
-            comments=[Comment(id=one.ref, author=one.author, body=one.body, mine=True)],
+            comments=[
+                Comment(
+                    id=one.ref,
+                    author=one.author,
+                    body=one.body,
+                    mine=True,
+                    hidden=one.hidden,
+                )
+            ],
         )
         for one in mine
         if ITEM in one.body
     ]
+
+
+# The threads as an agent nobody attends reads them, and how many comments
+# were left out: one stays when somebody the project knows wrote it. A thread
+# with no comment left is left out whole. Only the agent's reading: the
+# survey and the triage count every thread. A comment the forge hides is not
+# dropped here: the prompt leaves it out for every agent alike.
+def screened(threads: Sequence[Thread]) -> tuple[list[Thread], int]:
+    kept: list[Thread] = []
+    left = 0
+    for thread in threads:
+        known = [one for one in thread.comments if one.known]
+        left += len(thread.comments) - len(known)
+        if known:
+            comments: dict[str, list[Comment]] = {"comments": known}
+            kept.append(thread.model_copy(update=comments))
+    return kept, left
 
 
 Priority = Literal["p1", "p2", "p3", "p4"]

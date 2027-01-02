@@ -47,6 +47,16 @@ class Backlog(BacklogProtocol):
             )
         return issue
 
+    # Whoever the project knows opened the first, and nobody it knows the
+    # second: the agent reads the first with nobody attending.
+    @override
+    def split(self, issues: list[Issue]) -> tuple[list[Issue], list[Issue]]:
+        read: list[Issue] = []
+        outside: list[Issue] = []
+        for one in issues:
+            (read if one.known else outside).append(one)
+        return read, outside
+
 
 def _identified(issue: Issue) -> bool:
     sized = issue.epic or not set(SIZES).isdisjoint(issue.labels)

@@ -218,7 +218,8 @@ class Project(BaseModel):
     smoke_skill: str = "~/.claude/skills/smoke-test/SKILL.md"
     # Logins whose review threads `answer` resolves after replying, beside
     # yours and the ones the forge says an app opened. GitLab never says so:
-    # there every bot is named here.
+    # there every bot is named here. What one of them wrote is also read by
+    # the agents nobody attends, as yours and a collaborator's are.
     bots: list[str] = []
     # Each drafted reply is put to you before `answer` posts it, and
     # redrafted until you take it.
@@ -312,7 +313,7 @@ class Project(BaseModel):
 # The heal rituals share one graph, and one set.
 KEYS = frozenset(Project.model_fields)
 HEAL_NEEDS = KEYS - {"identify_skill"}
-IDENTIFY_NEEDS = frozenset({"forge", "identify_skill", "agent"})
+IDENTIFY_NEEDS = frozenset({"forge", "identify_skill", "agent", "bots"})
 LABELS_NEEDS = frozenset({"forge", "labels"})
 FORGE_NEEDS = frozenset({"forge"})
 

@@ -270,7 +270,7 @@ async def _issue_read(run: Run, number: int) -> tuple[Run, Issue | Unbuildable |
     project = run.project
     backlog = services().backlog
     run, pulls = await _listed(run)
-    mine = backlog.merged(await services().forge(project).issues())
+    mine = backlog.merged(await services().forge(project).issues(project.bots))
     issue = backlog.buildable(mine, project, number)
     if isinstance(issue, Issue) and (
         building := services().pulls.building(pulls, project, number)

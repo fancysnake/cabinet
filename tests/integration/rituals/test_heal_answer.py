@@ -61,6 +61,7 @@ from tests.conftest import (
     listing,
     node,
     page,
+    strangers,
     surveyed,
     threads_page,
 )
@@ -218,6 +219,7 @@ class TestSettleLeft:
     ) -> None:
         theirs = node("PRRT_1", page([_THEIRS, _REPLIED]))
         trial.shell.replies(when=THREADS, stdout=_threads(theirs))
+        strangers(trial)
 
         assert trial.walk(settle_left, work.to(SettleLeft)) == work.to(ReadThreads)
         assert not any("id=PRRT_1" in command for command in trial.shell.commands)
@@ -228,6 +230,7 @@ class TestSettleLeft:
     def test_a_reply_answered_back_is_left_to_read(trial: Trial, work: Work) -> None:
         argued = page([comment(101, body=ANSWERED, mine=True), comment(102, body="no")])
         trial.shell.replies(when=THREADS, stdout=_threads(node("PRRT_1", argued)))
+        strangers(trial)
         trial.shell.replies(when=_ISSUES, stdout="[]", always=True)
 
         assert trial.walk(settle_left, work.to(SettleLeft)) == work.to(ReadThreads)
@@ -271,6 +274,7 @@ class TestSettleLeft:
             ]
         )
         trial.shell.replies(when=THREADS, stdout=_threads(node("PRRT_1", followed)))
+        strangers(trial)
         filed = {
             "number": 9,
             "title": "guard",
@@ -393,6 +397,7 @@ class TestReadThreads:
     ) -> None:
         theirs = node("PRRT_1", page([_THEIRS, _REPLIED]))
         trial.shell.replies(when=THREADS, stdout=_threads(theirs))
+        strangers(trial)
         trial.shell.replies(when=_DONE)
 
         trial.walk(read_threads, work.to(ReadThreads))

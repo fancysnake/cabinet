@@ -1,7 +1,8 @@
 """GitHub through `gh`."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from typing import TypeAlias
 from urllib.parse import quote
 
 from pydantic import (
@@ -66,6 +67,7 @@ query($owner: String!, $repo: String!, $number: Int!, $after: String) {
             pageInfo { hasNextPage endCursor }
             nodes {
               databaseId author { login __typename } body viewerDidAuthor
+              isMinimized
             } } } } } } }"""
 
 _COMMENTS = """\
@@ -73,7 +75,9 @@ query($id: ID!, $after: String) {
   node(id: $id) { ... on PullRequestReviewThread {
     comments(first: 100, after: $after) {
       pageInfo { hasNextPage endCursor }
-      nodes { databaseId author { login __typename } body viewerDidAuthor } } } } }"""
+      nodes {
+        databaseId author { login __typename } body viewerDidAuthor isMinimized
+      } } } } }"""
 
 _RESOLVE = """\
 mutation($id: ID!) {
@@ -82,6 +86,17 @@ mutation($id: ID!) {
 _PASSED = "success"
 
 _BOT = "Bot"
+
+# What an author is to the repository is asked for by login: the word GitHub
+# puts on a comment says only that they belong, at any permission. `maintain`
+# answers as `write` here, `triage` as `read`.
+_PERMISSION = (
+    "gh api repos/{{owner}}/{{repo}}/collaborators/{login}/permission --jq .permission"
+)
+_WRITES = ("admin", "write")
+
+# The login gh gives an author it has no account for.
+_GONE = "app/"
 
 # Where a listing of issues stops. Twice what the GitLab adapter pages at,
 # because gh takes a limit rather than a page size and the endpoint behind it
@@ -93,7 +108,7 @@ _ISSUE_PAGE = 200
 # and `--assignee` per listing and ANDs them when given both.
 _ISSUES = (
     f"gh issue list {{who}} @me --state open --limit {_ISSUE_PAGE} "
-    "--json number,title,url,body,labels"
+    "--json number,title,url,body,labels,author"
 )
 
 # A relationship endpoint takes the issue's database id, which is not the
@@ -164,6 +179,7 @@ class _Comment(BaseModel):
     author: _Author | None = None
     body: str = ""
     mine: bool = Field(default=False, alias="viewerDidAuthor")
+    hidden: bool = Field(default=False, alias="isMinimized")
 
 
 # Required wherever a connection is read: without it a full page and the
@@ -220,12 +236,26 @@ class _MoreComments(BaseModel):
     comments: _Comments = Field(validation_alias=AliasPath("data", "node", "comments"))
 
 
+# Who opened an issue, as `gh issue list` spells it.
+class _Opener(BaseModel):
+    login: str = ""
+    is_bot: bool = False
+
+    # gh spells an author with no id as an app named nothing, so an account
+    # that is gone reads as an app: its login is `app/` and no more.
+    @property
+    def gone(self) -> bool:
+        return self.login == _GONE
+
+
 class _Issue(BaseModel):
     number: int
     title: str
     url: str
     body: str = ""
     labels: list[_Label] = []
+    # Null where the account is gone.
+    author: _Opener | None = None
 
 
 # The REST answer to opening one, which spells its URL the API's way.
@@ -263,14 +293,49 @@ def _pull(found: _Pull) -> PullRequest:
     )
 
 
-def _issue(found: _Issue) -> Issue:
+def _issue(found: _Issue, writers: set[str], bots: Sequence[str]) -> Issue:
+    author = found.author or _Opener()
+    login = "" if author.gone else author.login
     return Issue(
         number=found.number,
         title=found.title,
         url=found.url,
         body=found.body,
         labels=[label.name for label in found.labels],
+        author=login,
+        bot=(author.is_bot and not author.gone) or login in bots,
+        collaborator=login in writers,
     )
+
+
+# Whether `login` can write to the repository. A refusal is a no: what the
+# forge will not vouch for is not read by an agent nobody attends.
+async def _writes(login: str) -> bool:
+    said = await tried(_PERMISSION.format(login=quote(login, safe="")))
+    return said.exit_code == 0 and said.stdout.strip() in _WRITES
+
+
+# Which of `logins` can write to the repository, one call each.
+async def _writers(logins: Iterable[str]) -> set[str]:
+    return {login for login in sorted(set(logins)) if login and await _writes(login)}
+
+
+# Which of the people who opened `assigned` can write to the repository. An
+# issue you opened is yours whatever this says, and an app's is an app's, so
+# neither costs a call.
+async def _issue_writers(
+    authored: list[_Issue], assigned: list[_Issue], bots: Sequence[str]
+) -> set[str]:
+    yours = {row.number for row in authored}
+    others = {
+        row.author.login
+        for row in assigned
+        if row.number not in yours
+        and row.author
+        and not row.author.is_bot
+        and row.author.login not in bots
+    }
+    return await _writers(others)
 
 
 def _check(found: _Check) -> Check:
@@ -396,15 +461,32 @@ async def _comment_nodes(thread: str, held: _Comments) -> list[_Comment]:
     return held.nodes + await _comment_nodes(thread, rest)
 
 
+# A thread with every one of its comments, however many pages they came on.
+_Whole: TypeAlias = tuple[_Thread, list[_Comment]]
+
+
 # Every thread from the page `cursor` starts on.
-async def _threads_from(
-    number: int, cursor: str | None, bots: Sequence[str]
-) -> list[Thread]:
+async def _threads_from(number: int, cursor: str | None) -> list[_Whole]:
     page = await _thread_page(number, cursor)
-    found = [await _thread(node, bots) for node in page.nodes]
+    found = [
+        (node, await _comment_nodes(node.id, node.comments)) for node in page.nodes
+    ]
     if not page.page.more:
         return found
-    return found + await _threads_from(number, page.page.cursor, bots)
+    return found + await _threads_from(number, page.page.cursor)
+
+
+# Who wrote `comments` and is not already known: you, an app or a login `bots`
+# names cost no call, since none of them is read for what they can write.
+def _unknown(comments: Iterable[_Comment], bots: Sequence[str]) -> set[str]:
+    return {
+        one.author.login
+        for one in comments
+        if one.author
+        and not one.mine
+        and one.author.kind != _BOT
+        and one.author.login not in bots
+    }
 
 
 async def _login() -> str:
@@ -419,7 +501,8 @@ async def _remarks(number: int) -> list[Remark]:
     mine = f".user.login == {json.dumps(await _login())}"
     shaped = (
         '.[] | {ref: .html_url, author: (.user.login // ""),'
-        f' body: (.body // ""), mine: ({mine})}}'
+        f' body: (.body // ""), mine: ({mine}),'
+        " hidden: (.minimized != null)}"
     )
     found = await asked(
         f"gh api repos/{{owner}}/{{repo}}/issues/{number}/comments --paginate"
@@ -433,8 +516,9 @@ async def _remarks(number: int) -> list[Remark]:
         raise ForgeError(msg) from error
 
 
-async def _thread(found: _Thread, bots: Sequence[str]) -> Thread:
-    nodes = await _comment_nodes(found.id, found.comments)
+def _thread(
+    found: _Thread, nodes: list[_Comment], bots: Sequence[str], writers: set[str]
+) -> Thread:
     return Thread(
         id=found.id,
         resolved=found.resolved,
@@ -448,6 +532,9 @@ async def _thread(found: _Thread, bots: Sequence[str]) -> Thread:
                 mine=comment.mine,
                 bot=comment.author is not None
                 and (comment.author.kind == _BOT or comment.author.login in bots),
+                collaborator=comment.author is not None
+                and comment.author.login in writers,
+                hidden=comment.hidden,
             )
             for comment in nodes
         ],
@@ -525,7 +612,11 @@ class GithubForge(ForgeProtocol):
     # The review threads, then the review items posted as plain comments.
     @override
     async def threads(self, number: int, bots: Sequence[str]) -> list[Thread]:
-        found = await _threads_from(number, None, bots)
+        whole = await _threads_from(number, None)
+        writers = await _writers(
+            _unknown([one for _, row in whole for one in row], bots)
+        )
+        found = [_thread(node, row, bots, writers) for node, row in whole]
         return found + remarked(await _remarks(number))
 
     # The path without the number answers 404, and the reply goes under the
@@ -657,12 +748,13 @@ class GithubForge(ForgeProtocol):
         return Opened(number=opened.number, url=opened.html_url)
 
     @override
-    async def issues(self) -> Issues:
+    async def issues(self, bots: Sequence[str]) -> Issues:
         authored = await _issue_rows("--author")
         assigned = await _issue_rows("--assignee")
+        writers = await _issue_writers(authored, assigned, bots)
         return Issues(
-            authored=[_issue(row) for row in authored],
-            assigned=[_issue(row) for row in assigned],
+            authored=[_issue(row, writers, bots) for row in authored],
+            assigned=[_issue(row, writers, bots) for row in assigned],
             # A full listing may be a full backlog, and there is no total to
             # compare against: either way the rest of it is unaccounted for.
             truncated=max(len(authored), len(assigned)) >= _ISSUE_PAGE,

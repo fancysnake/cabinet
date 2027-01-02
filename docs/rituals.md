@@ -326,6 +326,9 @@ about, then puts the reviewed label on. A pull request already wearing the
 label has had its review: take the label off after changing the branch
 meaningfully, and the next cast reviews it again. A branch whose gate stood
 down is reviewed all the same, and the agent is told why it is not green.
+The agent reads the threads already on the pull request, but only the comments
+that you, a bot or a collaborator wrote; the branch's row in the report says
+how many were left out. See [Agents](agents.md#the-sandbox-is-the-only-boundary).
 An attended `heal.*` cast then answers the comments it posted; `review` alone
 posts them and stops.
 
@@ -376,7 +379,11 @@ The agent follows the skill at `identify_skill` (see
 [Configuration](configuration.md)): the `issues` skill from the
 [plugins](plugins.md). It reaches the forge for nothing and edits no files, as
 every other agent here — the writes are the ritual's, one step of their own.
-The issue bodies reach it fenced as data, the same as review threads. The
+The issue bodies reach it fenced as data, the same as review threads. An
+issue assigned to you that a stranger opened does not reach it at all: the
+report names the issue as left out, on every cast, until you label it
+yourself. [Agents](agents.md#the-sandbox-is-the-only-boundary) says who
+counts as a stranger. The
 report says what each issue came to, and says so when the forge would not list
 your whole backlog: past the listing's cap an issue is never swept, and it
 looks from here exactly like one nothing wanted doing to.

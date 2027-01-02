@@ -32,7 +32,7 @@ from tests.conftest import FETCH, LIST, STATUS, commit, fetches, listing, row
 from tests.integration.rituals.falling import falling
 from tests.integration.rituals.keyed import keyed
 
-_FIELDS = "--state open --limit 200 --json number,title,url,body,labels"
+_FIELDS = "--state open --limit 200 --json number,title,url,body,labels,author"
 _AUTHORED = f"gh issue list --author @me {_FIELDS}"
 _ASSIGNED = f"gh issue list --assignee @me {_FIELDS}"
 _BRANCH = "feature/12-add-a-thing"
